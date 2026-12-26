@@ -239,8 +239,9 @@ pub fn alerts(view: &View, now: Month) -> Vec<Alert> {
     alerts
 }
 
-/// The text that the program writes if nobody else does. Sentences without an answer are left out.
-pub fn commentary(view: &View) -> String {
+/// The text that the program writes if nobody else does. Sentences without an answer are left out. The alerts can be left
+/// out where they are shown next to it.
+pub fn commentary(view: &View, with_alerts: bool) -> String {
     let base = period(view);
     let budget = view.ask(&format!("sales {base} budget")).is_ok();
     let against = if budget { "budget" } else { "last year" };
@@ -264,7 +265,7 @@ pub fn commentary(view: &View) -> String {
     }
     let urgent = alerts(view, view.month)
         .into_iter()
-        .filter(|a| matches!(a.about, "Covenant" | "Cash" | "One-off costs"));
+        .filter(|a| with_alerts && matches!(a.about, "Covenant" | "Cash" | "One-off costs"));
     sentences.extend(urgent.map(|alert| alert.text));
     sentences.push(
         "The holding is worth {value}, {value vs last quarter}, and the main reason is {value reason vs last quarter}."
@@ -310,7 +311,7 @@ mod tests {
     #[test]
     fn the_program_writes_only_what_it_can_prove() {
         with(|view| {
-            let text = commentary(view);
+            let text = commentary(view, true);
             let parts = render(view, &text);
             assert!(parts.iter().all(|part| part.problem.is_none()), "{parts:?}");
             let words = text.split('{').map(|piece| piece.split_once('}').map_or(piece, |(_, after)| after));

@@ -1,6 +1,4 @@
 /target
-/data
-/site
 node_modules
 /web/dist
 /web/src/engine

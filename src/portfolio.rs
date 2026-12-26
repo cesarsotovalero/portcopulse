@@ -3,10 +3,10 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
-use crate::ask::View;
+use crate::ask::{View, money};
 use crate::books::{Books, Pack};
 use crate::fund::Fund;
 use crate::map::{How, Match, Memory, Why};
@@ -29,6 +29,18 @@ fn decisions(text: &str) -> Result<Decisions> {
         Ok((folder, lines.collect::<Result<_>>()?))
     };
     file.into_iter().map(memory).collect()
+}
+
+/// Somebody who only wants to try a few reports has no fund.toml. Then each folder is a company.
+fn fund_of(files: &[(String, Vec<u8>)]) -> String {
+    let folders: std::collections::BTreeSet<&str> =
+        files.iter().filter_map(|(path, _)| Some(path.rsplit_once('/')?.0)).collect();
+    let mut text = "name = \"Your reports\"\ncurrency = \"SEK\"\n".to_owned();
+    for folder in folders {
+        let folder = toml::Value::String(folder.into());
+        text += &format!("[[company]]\nname = {folder}\nfolder = {folder}\ncurrency = \"SEK\"\n");
+    }
+    text
 }
 
 #[derive(Debug)]
@@ -66,8 +78,10 @@ impl Portfolio {
             file.map(|(_, data)| std::str::from_utf8(data).with_context(|| format!("{name} is no text")))
                 .transpose()
         };
-        let fund =
-            Fund::read(text("fund.toml")?.ok_or_else(|| anyhow!("there is no fund.toml in the folder"))?)?;
+        let fund = match text("fund.toml")? {
+            Some(text) => Fund::read(text)?,
+            None => Fund::read(&fund_of(files))?,
+        };
         let decisions = match text("decisions.toml")? {
             Some(text) => decisions(text).context("decisions.toml can't be read")?,
             None => Decisions::new(),
@@ -106,6 +120,27 @@ impl Portfolio {
         let books = &self.books[company];
         let newest = books.packs.iter().map(|p| p.month).filter(|m| *m <= month).max()?;
         Some(View { fund: &self.fund, company: &self.fund.companies[company], books, month: newest })
+    }
+
+    /// The sum of a number over all companies that have it, in the currency of the fund, and how it is written.
+    pub fn total(&self, question: &str, month: Month) -> Option<(f64, String)> {
+        let views = (0..self.books.len()).filter_map(|at| self.view(at, month));
+        let amounts: Vec<f64> = views.filter_map(|view| Some(view.ask(question).ok()?.amount)).collect();
+        let sum = amounts.iter().sum();
+        (!amounts.is_empty()).then(|| (sum, money(&self.fund.currency, sum).0))
+    }
+
+    /// The values in the lines of carry, a program for fees and carried interest.
+    pub fn values(&self, month: Month) -> String {
+        let last_day =
+            [31, if month.year() % 4 == 0 { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        let day = last_day[month.number() as usize - 1];
+        let line = |at: usize| {
+            let value = self.view(at, month)?.ask("value").ok()?.amount;
+            let name = &self.fund.companies[at].name;
+            Some(format!("{month}-{day} value \"{name}\" at {:.0}m\n", value / 1e6))
+        };
+        (0..self.books.len()).filter_map(line).collect()
     }
 
     /// Keeps a decision, and reads the lines of the company again with it.
@@ -201,7 +236,7 @@ mod tests {
         }
         for company in 0..portfolio.fund.companies.len() {
             let view = portfolio.view(company, month).unwrap();
-            let parts = render(&view, &commentary(&view));
+            let parts = render(&view, &commentary(&view, true));
             assert!(parts.len() > 8 && parts.iter().all(|part| part.problem.is_none()), "{parts:?}");
         }
         // One decision changes the reason.
@@ -214,6 +249,26 @@ mod tests {
         portfolio.decide(1, "agency nurses", Some(Metric::of("personnel")));
         assert_eq!(reason(&portfolio), "higher personnel costs");
         assert_eq!(portfolio.questions().len(), 2);
+    }
+
+    #[test]
+    fn a_folder_without_a_fund_can_be_read() {
+        let files = example::files().unwrap();
+        let only: Vec<_> = files.into_iter().filter(|(path, _)| path.starts_with("tall")).collect();
+        let (portfolio, _) = Portfolio::read(&only).unwrap();
+        assert_eq!(portfolio.fund.companies.len(), 1);
+        assert_eq!(
+            portfolio.view(0, portfolio.month().unwrap()).unwrap().ask("sales month").unwrap().text,
+            "SEK 59.7m"
+        );
+        assert_eq!(portfolio.values(Month::new(2026, 11)), "");
+    }
+
+    #[test]
+    fn values_can_go_into_carry() {
+        let values = example().values(Month::new(2026, 11));
+        assert!(values.starts_with("2026-11-30 value \"Tallmora Gjuteri\" at 222m\n"), "{values}");
+        assert_eq!(values.lines().count(), 8);
     }
 
     #[test]

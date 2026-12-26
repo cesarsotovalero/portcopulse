@@ -124,7 +124,7 @@ fn run(folder: &Path) -> Result<()> {
         };
         println!("\n{}", company.name);
         let text = |text: &str| -> String { render(&view, text).into_iter().map(|part| part.text).collect() };
-        println!("  {}", text(&commentary(&view)));
+        println!("  {}", text(&commentary(&view, true)));
         for alert in alerts(&view, month) {
             println!("  {:?}: {}: {}", alert.level, alert.about, text(&alert.text));
         }

@@ -13,7 +13,11 @@ pub mod month;
 pub mod names;
 pub mod pdf;
 pub mod portfolio;
+pub mod report;
 pub mod say;
+pub mod source;
 pub mod sums;
 pub mod table;
+#[cfg(target_arch = "wasm32")]
+pub mod wasm;
 pub mod words;

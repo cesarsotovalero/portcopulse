@@ -238,6 +238,12 @@ impl Form {
     }
 }
 
+/// An amount for a sentence, and for a table.
+pub fn money(currency: &str, amount: f64) -> (String, String) {
+    let form = Form::Money(currency.into());
+    (form.sentence(amount), form.short(amount))
+}
+
 impl View<'_> {
     pub fn ask(&self, question: &str) -> Result<Answer> {
         let asked = parse(question)?;

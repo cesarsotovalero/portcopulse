@@ -1,0 +1,26 @@
+[package]
+name = "portcopulse"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Reads the monthly reports of all companies of a fund, each in its own layout, and shows what changed and why"
+license = "MIT"
+repository = "https://github.com/cesarsotovalero/portcopulse"
+readme = "README.md"
+keywords = ["private-equity", "portfolio", "excel", "finance", "wasm"]
+categories = ["finance", "command-line-utilities", "wasm"]
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+anyhow = "1"
+calamine = "0.41.0"
+hayro-interpret = { version = "0.10.0", default-features = false, features = ["embed-fonts"] } # no tables for Chinese and Japanese
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = "1.2.3"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }

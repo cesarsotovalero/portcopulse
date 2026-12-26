@@ -21,6 +21,9 @@ pub struct Cell {
     pub number: Option<f64>,
     #[serde(skip)]
     pub percent: bool,
+    /// 1000 if the format of the cell shows thousands.
+    #[serde(skip)]
+    pub scale: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -91,6 +94,7 @@ fn workbook(mut book: Xlsx<File>) -> Result<Vec<Sheet>> {
                 if let (Some(shown), Some(number)) = (formats.get(&key), cell.number) {
                     cell.percent = shown.percent;
                     cell.number = Some(number * if shown.percent { 100.0 } else { 1.0 } / shown.thousands);
+                    cell.scale = shown.thousands;
                     cell.text = write(cell.number.unwrap_or_default(), cell.percent);
                 }
             }
@@ -157,7 +161,7 @@ fn cell(data: &Data, column: u32) -> Option<Cell> {
         }
     };
     let left = column as f32;
-    (!text.is_empty()).then_some(Cell { left, right: left + 1.0, text, number, percent: false })
+    (!text.is_empty()).then_some(Cell { left, right: left + 1.0, text, number, percent: false, scale: 1.0 })
 }
 
 /// A number as the page shows it, with at most two decimals.
@@ -247,7 +251,7 @@ mod tests {
             place: 1.0,
             cells: texts
                 .iter()
-                .map(|t| Cell { left: 0.0, right: 1.0, text: t.to_string(), number: None, percent: false })
+                .map(|t| Cell { left: 0.0, right: 1.0, text: t.to_string(), number: None, percent: false, scale: 1.0 })
                 .collect(),
         };
         let mut english = [row(&["1,234", "12,500", "17"])];

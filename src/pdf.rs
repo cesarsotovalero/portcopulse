@@ -134,6 +134,7 @@ fn row(mut line: Vec<Letter>) -> Row {
                 text,
                 number: None,
                 percent: false,
+                scale: 1.0,
             }),
         }
         gap = false;

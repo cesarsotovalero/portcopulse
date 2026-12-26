@@ -138,10 +138,10 @@ fn money(text: &str) -> Unit {
 
 /// Some reports have a row for each month, and a column for each number.
 fn months_go_down(sheet: &Sheet) -> bool {
-    let first: Vec<&Cell> = sheet.rows.iter().filter_map(|row| row.cells.first()).collect();
-    let months =
-        first.iter().filter(|c| c.left == first[0].left && Heading::read(&c.text).month.is_some()).count();
-    sheet.paper.is_none() && months >= 3 && 2 * months > first.len()
+    let rows = sheet.rows.iter().filter(|row| row.cells.iter().any(ordinary));
+    let (months, others): (Vec<&Row>, Vec<&Row>) =
+        rows.partition(|row| Heading::read(&row.cells[0].text).month.is_some());
+    sheet.paper.is_none() && months.len() > others.len()
 }
 
 fn turn(sheet: &Sheet) -> Vec<Row> {
@@ -185,7 +185,7 @@ impl<'a> Walk<'a> {
         let mut section = String::new();
         let mut fresh = false; // no numbers yet under the newest headings
         for (at, row) in self.rows.iter().enumerate() {
-            if row.cells.iter().any(ordinary) || (!fresh && self.years_as_numbers(row)) {
+            if row.cells.iter().any(ordinary) || self.years_as_numbers(row, fresh) {
                 if fresh {
                     *tables += 1;
                     fresh = false;
@@ -193,7 +193,8 @@ impl<'a> Walk<'a> {
                 for (label, unit, cells) in parts(row) {
                     let amounts = self.amounts(row, &cells);
                     if !amounts.is_empty() {
-                        let unit = unit.or(money(&section)).or(self.unit);
+                        let shown = Unit { scale: cells.iter().map(|c| c.scale).find(|s| *s > 1.0), ..Unit::default() };
+                        let unit = unit.or(money(&section)).or(self.unit).or(shown);
                         let section = section.clone();
                         lines.push(Line { sheet: self.sheet, table: *tables, label, section, unit, amounts });
                     }
@@ -222,15 +223,17 @@ impl<'a> Walk<'a> {
         lines
     }
 
-    /// "Employees 2030 2025" has numbers that look like years, but it stands in the middle of a table.
-    fn years_as_numbers(&self, row: &Row) -> bool {
+    /// "Employees 2030 2025" has numbers that look like years, but it stands in the middle of a table, or under
+    /// headings that already say which month it is.
+    fn years_as_numbers(&self, row: &Row, fresh: bool) -> bool {
         let label = row.cells.first().is_some_and(|c| {
-            has_letters(&c.text)
-                && c.number.is_none()
-                && !Heading::read(&c.text).says_when()
-                && !Unit::alone(&c.text)
+            has_letters(&c.text) && c.number.is_none() && !Heading::read(&c.text).says_when() && !Unit::alone(&c.text)
         });
-        !self.heads.is_empty() && label && row.cells.iter().any(|c| c.number.is_some())
+        let known = |cell: &Cell| {
+            let above = Heading::read(&self.heads_above(cell));
+            !fresh || above.month.is_some() && above.year.is_some()
+        };
+        !self.heads.is_empty() && label && row.cells.iter().any(|c| c.number.is_some() && known(c))
     }
 
     /// Where the first number stands in the next row with numbers. Everything left of it are labels.

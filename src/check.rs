@@ -14,6 +14,7 @@ use crate::metrics::Metric;
 use crate::month::Month;
 use crate::names::clean;
 use crate::table::{Column, Setting};
+use crate::words::{Scenario, Unit};
 
 /// Reports of listed companies, from `data/reports.toml`.
 #[derive(Debug, Deserialize)]
@@ -129,7 +130,8 @@ fn random(mess: &str, kept_aside: bool, dice: &mut Dice) -> (Layout, Truth) {
         for (key, what) in keys {
             let names: Vec<&str> = labels.iter().filter(|(_, m)| m == key).map(|(label, _)| label.as_str()).collect();
             // A part of a metric, such as the depreciation of one kind of asset, would not be the whole of it.
-            let names: Vec<&str> = names.into_iter().filter(|n| whole(n)).collect();
+            let names: Vec<&str> =
+                names.into_iter().filter(|n| whole(n) && Unit::of(n) == Unit::default()).collect();
             if !names.is_empty() {
                 items.push(Item { what: *what, ..Item::part(dice.one(&names), key) });
             }
@@ -253,8 +255,13 @@ fn score(layout: &Layout, truth: &Truth, month: Month) -> Result<(Score, Vec<Str
     let mut score = Score::default();
     let mut notes = Vec::new();
     let mut expected: BTreeMap<(Metric, Column), f64> = BTreeMap::new();
-    for item in layout.sheets.iter().flat_map(|(_, items)| items).filter(|i| matches!(i.what, Kind::Part | Kind::Sum)) {
-        for column in layout.written(month) {
+    for (sheet, (_, items)) in layout.sheets.iter().enumerate() {
+        for (item, column) in items.iter().flat_map(|item| layout.written(month).into_iter().map(move |c| (item, c))) {
+            // Only the first sheet has a budget of its own.
+            let budget = layout.shape == Shape::Across && sheet > 0 && column.scenario == Scenario::Budget;
+            if budget || !matches!(item.what, Kind::Part | Kind::Sum) {
+                continue;
+            }
             let metric = item.metric.expect("a line with numbers has a metric");
             expected.insert((metric, column), truth.get(metric, column, month));
         }

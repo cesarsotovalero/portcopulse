@@ -112,9 +112,9 @@ fn by_words(line: &Line, memory: &Memory) -> Match {
         found.how = How::Words;
     } else if let Some((metric, score, second)) = closest(&found.label) {
         found.guess = Some(metric).filter(|_| score >= 0.5);
-        if score >= 0.8 && score - second >= 0.1 {
-            // Good enough if the sums agree.
-            (found.how, found.why) = (How::Open, Some(Why::CloseWords));
+        if score >= 0.8 {
+            // Good enough if the sums agree, and if no other metric is as close.
+            (found.how, found.why) = (How::Open, (score - second >= 0.1).then_some(Why::CloseWords));
         }
     }
     found
@@ -136,6 +136,7 @@ fn balance_sheet(lines: &[Line], table: &[usize], found: &mut [Match]) {
                 "deprec",
                 "amorti",
                 "invest",
+                "expend",
                 "förvärv",
                 "acqui",
                 "purchase",
@@ -395,6 +396,10 @@ pub fn facts(lines: &[Line], found: &[Match]) -> BTreeMap<(Metric, Column), Vec<
                     continue;
                 }
                 for (place, amount) in line.amounts.iter().enumerate() {
+                    // In January, the month and the year to date are the same.
+                    if line.amounts[..place].iter().any(|a| a.column == amount.column) {
+                        continue;
+                    }
                     let fact = facts.entry((metric, amount.column)).or_insert((table, vec![]));
                     if fact.0 == table {
                         fact.1.push((at, place));

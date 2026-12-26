@@ -3,6 +3,7 @@
 pub mod ask;
 pub mod books;
 pub mod check;
+pub mod example;
 pub mod fund;
 pub mod generate;
 pub mod grid;
@@ -11,6 +12,7 @@ pub mod metrics;
 pub mod month;
 pub mod names;
 pub mod pdf;
+pub mod portfolio;
 pub mod say;
 pub mod sums;
 pub mod table;

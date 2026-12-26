@@ -112,13 +112,15 @@ impl Truth {
                 let income = plan.sales / 1500.0 * (1.0 + noise(0.5));
                 let depreciation = plan.depreciation / 12.0 * costs;
                 let interest = debt * 0.062 / 12.0;
+                let tax =
+                    0.206 * (sales - direct + income - personnel - other - depreciation - interest).max(0.0);
                 let capex = plan.capex / 12.0 * (1.0 + noise(0.4));
                 let (receivables, payables) = (sales * 1.4, direct * 1.1);
                 let inventory = direct * 1.6;
                 let working = receivables + inventory - payables;
                 let change = if at == 0 { 0.0 } else { before - working };
                 before = working;
-                let flow = sales - direct + income - personnel - other + change;
+                let flow = sales - direct + income - personnel - other - tax + change;
                 debt -= plan.payback / 12.0;
                 cash += flow - capex - interest - plan.payback / 12.0;
                 let orders = sales * (1.02 + noise(0.12));
@@ -213,6 +215,8 @@ pub struct Item {
     pub metric: Option<Metric>,
     /// The part of the metric that is in this line, if it is split over several.
     pub share: f64,
+    /// Of the budget, the same part unless somebody planned it in another way.
+    pub budget_share: f64,
     pub what: Kind,
 }
 
@@ -254,11 +258,17 @@ pub struct Layout {
 
 impl Item {
     pub fn part(label: &str, key: &str) -> Self {
-        Self { label: label.into(), metric: Some(Metric::of(key)), share: 1.0, what: Kind::Part }
+        Self {
+            label: label.into(),
+            metric: Some(Metric::of(key)),
+            share: 1.0,
+            budget_share: 1.0,
+            what: Kind::Part,
+        }
     }
 
     pub fn split(label: &str, key: &str, share: f64) -> Self {
-        Self { share, ..Self::part(label, key) }
+        Self { share, budget_share: share, ..Self::part(label, key) }
     }
 
     pub fn sum(label: &str, key: &str) -> Self {
@@ -274,7 +284,7 @@ impl Item {
     }
 
     pub fn heading(label: &str) -> Self {
-        Self { label: label.into(), metric: None, share: 1.0, what: Kind::Heading }
+        Self { label: label.into(), metric: None, share: 1.0, budget_share: 1.0, what: Kind::Heading }
     }
 }
 
@@ -496,7 +506,8 @@ impl Layout {
     /// The number as it stands in the cell, in the unit of the report.
     pub fn shown(&self, item: &Item, truth: &Truth, column: Column, month: Month) -> f64 {
         let metric = item.metric.expect("a line with numbers has a metric");
-        let amount = truth.get(metric, column, month) * item.share;
+        let share = if column.scenario == Scenario::Budget { item.budget_share } else { item.share };
+        let amount = truth.get(metric, column, month) * share;
         if item.what == Kind::Percent {
             return amount / truth.get(Metric::of("sales"), column, month);
         }

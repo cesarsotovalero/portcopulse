@@ -85,7 +85,13 @@ static KNOWN: LazyLock<HashMap<&str, Metric>> = LazyLock::new(|| {
 
 /// The metric with exactly this name, or of the family that the name belongs to.
 pub fn known(clean: &str) -> Option<Metric> {
-    KNOWN.get(clean).copied().or_else(|| family(clean))
+    KNOWN.get(clean).copied().or_else(|| family(clean)).or_else(|| joined(clean))
+}
+
+/// "Raw materials and subcontractors" are two names of one metric.
+fn joined(clean: &str) -> Option<Metric> {
+    let (one, other) = [" och ", " and ", " og ", " & "].iter().find_map(|and| clean.split_once(and))?;
+    known(one).filter(|metric| known(other) == Some(*metric))
 }
 
 /// Some lines come in many variants: "depreciation of" every kind of asset, "increase in" every kind of debtor.
@@ -271,5 +277,7 @@ mod tests {
             assert_eq!(metric.get().key, key, "{label} {score} {second}");
         }
         assert_eq!(known("tb1"), Some(Metric::of("gross_profit")));
+        assert_eq!(known("råvaror och legoarbeten"), Some(Metric::of("direct_costs")));
+        assert_eq!(known("råvaror och löner"), None);
     }
 }

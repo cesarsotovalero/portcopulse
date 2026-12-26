@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
 
 use crate::grid::{self, Sheet};
 use crate::map::{Match, Memory, facts, matches};
@@ -25,8 +26,22 @@ pub struct Pack {
     pub link: Option<String>,
 }
 
+/// The lines of a report without the report, for those that can't be passed on.
+#[derive(Serialize, Deserialize)]
+pub struct Kept {
+    pub month: Month,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    pub lines: Vec<Line>,
+}
+
 impl Pack {
     pub fn read(file: &str, data: &[u8], setting: Setting) -> Result<Self> {
+        if file.ends_with(".json") {
+            let kept: Kept = serde_json::from_slice(data).with_context(|| format!("{file} can't be read"))?;
+            let Kept { month, link, lines } = kept;
+            return Ok(Self { file: file.into(), month, sheets: vec![], lines, found: vec![], link });
+        }
         let sheets = grid::read(data).with_context(|| format!("{file} can't be read"))?;
         let reading = table::read(file, &sheets, setting)
             .with_context(|| format!("{file} has no month in its name or its titles"))?;

@@ -16,7 +16,7 @@ pub struct Column {
 }
 
 /// One number as it is shown, without its unit.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Amount {
     pub column: Column,
     pub shown: f64,
@@ -26,7 +26,7 @@ pub struct Amount {
     pub left: f32,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Line {
     pub sheet: usize,
     /// Lines with the same number stand under the same headings.

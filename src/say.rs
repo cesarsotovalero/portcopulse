@@ -146,8 +146,10 @@ pub fn alerts(view: &View, now: Month) -> Vec<Alert> {
             add(Level::Act, "Covenant", format!("{limits} It is passed."));
         } else if let Some(months) = breach {
             let level = if months <= 6.0 { Level::Act } else { Level::Watch };
+            let end = month.plus(months as i32);
             let text = format!(
-                "{limits} If the trend of the last three months goes on, it is passed in {{leverage breach}}."
+                "{limits} If the trend of the last three months goes on, {{leverage breach}} ends with \
+                 {{leverage {end}}}, and the limit is {{leverage limit {end}}} then."
             );
             add(level, "Covenant", text);
         } else if 1.0 - leverage / limit < 0.1 {
@@ -158,7 +160,10 @@ pub fn alerts(view: &View, now: Month) -> Vec<Alert> {
             );
         }
     }
-    if let Some(months) = amount("runway").filter(|months| *months < 18.0) {
+    // A company that earns money every year also has months in which its cash falls.
+    let burns =
+        amount("cash").zip(amount(&format!("cash {}", month.plus(-12)))).is_none_or(|(now, then)| now < then);
+    if let Some(months) = amount("runway").filter(|months| *months < 18.0 && burns) {
         let level = if months < 9.0 { Level::Act } else { Level::Watch };
         add(level, "Cash", "The cash of {cash} lasts {runway} at the pace of the last three months.".into());
     }
@@ -225,7 +230,7 @@ pub fn alerts(view: &View, now: Month) -> Vec<Alert> {
         add(Level::Watch, "Changed later", text.into());
     }
     let added_back = amount("one off ltm").zip(amount("adjusted ebitda ltm"));
-    if added_back.is_some_and(|(one_off, ebitda)| one_off > 0.1 * ebitda) {
+    if added_back.is_some_and(|(one_off, ebitda)| one_off > 0.1 * ebitda.abs()) {
         let text = "One-off costs of {one off ltm} in twelve months were added back to reach an adjusted EBITDA of \
                     {adjusted ebitda ltm}.";
         add(Level::Note, "One-off costs", text.into());
@@ -239,12 +244,20 @@ pub fn commentary(view: &View) -> String {
     let base = period(view);
     let budget = view.ask(&format!("sales {base} budget")).is_ok();
     let against = if budget { "budget" } else { "last year" };
+    // Without a reason, if the report has only EBITDA and not the costs above it, or if there is nothing to explain.
+    let ebitda = format!("EBITDA was {{ebitda {base}}}, {{ebitda {base} vs {against}}}");
+    let gap = view.ask(&format!("ebitda {base} vs {against}"));
+    let on_target = gap.is_ok_and(|a| a.text.starts_with("in line") || a.text.starts_with("the same"));
+    let reason = format!("reason {base} vs {against}");
+    let explained = !on_target && view.ask(&reason).is_ok();
     let mut sentences = vec![
         format!("Sales were {{sales {base}}}, {{sales {base} vs {against} %}}."),
-        format!(
-            "EBITDA was {{ebitda {base}}}, {{ebitda {base} vs {against}}}, and the main reason is {{reason {base} vs {against}}}."
-        ),
-        "Over the last twelve months it was {ebitda ltm}, or {ebitda margin ltm} of sales.".to_owned(),
+        if explained {
+            format!("{ebitda}, and the main reason is {{{reason}}}.")
+        } else {
+            format!("{ebitda}.")
+        },
+        "The EBITDA of the last twelve months is {ebitda ltm}, or {ebitda margin ltm} of sales.".to_owned(),
     ];
     if budget {
         sentences.insert(1, format!("That is {{sales {base} vs last year %}}."));
@@ -253,14 +266,12 @@ pub fn commentary(view: &View) -> String {
         .into_iter()
         .filter(|a| matches!(a.about, "Covenant" | "Cash" | "One-off costs"));
     sentences.extend(urgent.map(|alert| alert.text));
+    sentences.push(
+        "The holding is worth {value}, {value vs last quarter}, and the main reason is {value reason vs last quarter}."
+            .into(),
+    );
     let good = |text: &String| render(view, text).iter().all(|part| part.problem.is_none());
-    let mut sentences: Vec<String> = sentences.into_iter().filter(good).collect();
-    let gap = view.ask(&format!("ebitda {base} vs {against}"));
-    let on_target = gap.is_ok_and(|a| a.text.starts_with("in line") || a.text.starts_with("the same"));
-    if on_target {
-        sentences.retain(|text| !text.contains("the main reason"));
-    }
-    sentences.join(" ")
+    sentences.into_iter().filter(good).collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]
@@ -302,7 +313,8 @@ mod tests {
             let text = commentary(view);
             let parts = render(view, &text);
             assert!(parts.iter().all(|part| part.problem.is_none()), "{parts:?}");
-            assert!(!text.contains(|c: char| c.is_ascii_digit()));
+            let words = text.split('{').map(|piece| piece.split_once('}').map_or(piece, |(_, after)| after));
+            assert!(words.into_iter().all(|piece| !piece.contains(|c: char| c.is_ascii_digit())));
             let shown = shown(&parts);
             assert!(
                 shown.starts_with("Sales were NOK 100m, 4.8% below budget. That is the same as last year."),

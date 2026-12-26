@@ -13,7 +13,7 @@ pub struct Month(pub i32);
 
 impl Month {
     /// `month` counts from 1.
-    pub fn new(year: i32, month: i32) -> Self {
+    pub const fn new(year: i32, month: i32) -> Self {
         Self(year * 12 + month - 1)
     }
 
@@ -26,7 +26,7 @@ impl Month {
         self.0.rem_euclid(12) + 1
     }
 
-    pub fn plus(self, months: i32) -> Self {
+    pub const fn plus(self, months: i32) -> Self {
         Self(self.0 + months)
     }
 

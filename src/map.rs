@@ -306,6 +306,7 @@ fn by_sums(lines: &[Line], table: &[usize], found: &mut [Match]) {
                         "direct_costs"
                     }
                 }
+                "adjusted_ebitda" if up && !inside.contains_key(&of("one_off")) => "one_off",
                 "ebitda" | "adjusted_ebitda" | "ebit" => {
                     if up {
                         "other_income"

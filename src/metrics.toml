@@ -184,16 +184,16 @@ words = ["employees", "number of employees", "headcount", "fte", "ftes", "full-t
 key = "energy"
 name = "Energy use, MWh"
 kind = "amount"
-words = ["energy use", "energy consumption", "energy", "energianvändning", "energiförbrukning", "energi", "elförbrukning"]
+words = ["energiforbruk", "energy use", "energy consumption", "energy", "energianvändning", "energiförbrukning", "energi", "elförbrukning"]
 
 [[metric]]
 key = "emissions"
 name = "Emissions, scope 1 and 2, tonnes of CO₂e"
 kind = "amount"
-words = ["emissions scope 1 and 2", "ghg emissions", "co2 emissions", "scope 1 and 2", "scope 1+2", "greenhouse gas emissions", "utsläpp scope 1 och 2", "koldioxidutsläpp", "utsläpp scope 1+2", "växthusgasutsläpp", "klimatutsläpp", "emissions", "co2e", "tco2e", "scope 1 and 2 emissions"]
+words = ["ghg emissions scope 1 and 2", "växthusgasutsläpp scope 1 och 2", "klimagassutslipp scope 1 og 2", "emissions scope 1 and 2", "ghg emissions", "co2 emissions", "scope 1 and 2", "scope 1+2", "greenhouse gas emissions", "utsläpp scope 1 och 2", "koldioxidutsläpp", "utsläpp scope 1+2", "växthusgasutsläpp", "klimatutsläpp", "emissions", "co2e", "tco2e", "scope 1 and 2 emissions"]
 
 [[metric]]
 key = "injuries"
 name = "Injuries at work"
 kind = "amount"
-words = ["work-related injuries", "injuries", "accidents", "lost time injuries", "lti", "arbetsskador", "arbetsplatsolyckor", "olyckor med frånvaro", "olycksfall", "olycksfall med frånvaro antal", "olycksfall med frånvaro", "workplace accidents", "accidents with absence", "number of accidents", "arbetsolyckor"]
+words = ["arbeidsulykker", "work-related injuries", "injuries", "accidents", "lost time injuries", "lti", "arbetsskador", "arbetsplatsolyckor", "olyckor med frånvaro", "olycksfall", "olycksfall med frånvaro antal", "olycksfall med frånvaro", "workplace accidents", "accidents with absence", "number of accidents", "arbetsolyckor"]

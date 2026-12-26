@@ -12,7 +12,7 @@ use anyhow::{Result, anyhow, bail, ensure};
 use serde::Serialize;
 
 use crate::books::Books;
-use crate::fund::{Bought, Company, Fund, latest};
+use crate::fund::{Bought, Company, Fund, Valued, latest};
 use crate::metrics::{Kind, Metric};
 use crate::month::Month;
 use crate::words::Scenario;
@@ -48,7 +48,7 @@ pub struct Piece {
 }
 
 /// Names that are no metric, and what they mean.
-pub const NAMES: [(&str, &str); 21] = [
+pub const NAMES: [(&str, &str); 22] = [
     ("month", "the month that is looked at"),
     ("leverage", "net debt to EBITDA of the last twelve months, as the loan agreement defines it"),
     ("leverage limit", "the most that the loan agreement allows"),
@@ -61,6 +61,7 @@ pub const NAMES: [(&str, &str); 21] = [
     ("other effect", "what all other costs and income did to EBITDA"),
     ("reason", "the largest of these effects, in words"),
     ("value", "the fair value of the holding, in the currency of the fund"),
+    ("value reason", "the largest of its effects, in words"),
     ("multiple", "the multiple behind the value"),
     ("peers", "the multiple of similar listed companies"),
     ("cost", "what the fund paid"),
@@ -199,6 +200,7 @@ impl Form {
     /// Without a sign and without the currency.
     fn plain(&self, amount: f64) -> String {
         match self {
+            Self::Money(_) if amount.abs() < 500.0 => "0".into(),
             Self::Money(_) if amount.abs() < 95_000.0 => format!("{}k", grouped(amount / 1e3, 0)),
             Self::Money(_) if amount.abs() < 99.95e6 => format!("{}m", grouped(amount / 1e6, 1)),
             Self::Money(_) => format!("{}m", grouped(amount / 1e6, 0)),
@@ -288,7 +290,7 @@ impl View<'_> {
 
     /// An effect is a difference already.
     fn is_effect(&self, what: What) -> bool {
-        matches!(what, What::Name(name) if name.ends_with(" effect") || matches!(name, "reason" | "received"))
+        matches!(what, What::Name(name) if name.ends_with(" effect") || matches!(name, "reason" | "value reason" | "received"))
     }
 
     /// The first and the last month of a time.
@@ -381,6 +383,7 @@ impl View<'_> {
                     "received" => Ok(then.received(asked.against)),
                     "money multiple" => then.money_multiple(),
                     "reason" => self.reason(asked),
+                    "value reason" => then.value_reason(asked.against),
                     "sales effect" | "margin effect" | "personnel effect" | "other effect" => {
                         let effects = self.effects(asked)?;
                         let place =
@@ -609,8 +612,17 @@ impl View<'_> {
         })
     }
 
+    /// What the owner itself published for this month.
+    fn valued(&self) -> Option<&Valued> {
+        self.company.valued.get(&self.month)
+    }
+
     /// The purchase shows how this company compares with its listed peers. The multiple moves with them from there.
     fn multiple(&self) -> Result<Number> {
+        if let Some(valued) = self.valued() {
+            let how = "set by the owner, from fund.toml".into();
+            return Ok(Number { amount: valued.multiple, form: Form::Times, how, from: vec![] });
+        }
         let (bought, peers) = (self.bought()?, self.peers()?);
         let how = format!(
             "{} at the purchase, moved with the peers from {} to {}",
@@ -633,7 +645,17 @@ impl View<'_> {
 
     /// What the multiple is taken of, and net debt.
     fn earnings_and_debt(&self) -> Result<(Number, Number)> {
-        Ok((self.twelve(&self.bought()?.on)?, self.actual("net_debt", (self.month, self.month))?))
+        let debt = self.actual("net_debt", (self.month, self.month))?;
+        let Some(valued) = self.valued() else { return Ok((self.twelve(&self.bought()?.on)?, debt)) };
+        let whole = valued.value / self.rate(self.month)? / self.company.owned;
+        let how = format!(
+            "the EBITDA behind a value of {}: with net debt {}, divided by {}",
+            self.money().sentence(whole),
+            self.money().sentence(whole + debt.amount),
+            Form::Times.sentence(valued.multiple),
+        );
+        let amount = (whole + debt.amount) / valued.multiple;
+        Ok((Number { amount, form: self.money(), how, from: debt.from.clone() }, debt))
     }
 
     fn value(&self) -> Result<Number> {
@@ -641,7 +663,9 @@ impl View<'_> {
         let (earnings, debt) = self.earnings_and_debt()?;
         let rate = self.rate(self.month)?;
         let whole = (multiple.amount * earnings.amount - debt.amount).max(0.0);
-        let mut how = format!("({} × {} − {})", self.show(&multiple), self.show(&earnings), self.show(&debt));
+        let how = if self.valued().is_some() { "set by the owner, from fund.toml: " } else { "" };
+        let mut how =
+            format!("{how}({} × {} − {})", self.show(&multiple), self.show(&earnings), self.show(&debt));
         if self.company.owned < 1.0 {
             how += &format!(" × {} owned", Form::Share.sentence(self.company.owned));
         }
@@ -698,13 +722,37 @@ impl View<'_> {
         })
     }
 
+    /// The effect that explains most of the change.
+    fn value_reason(&self, against: Option<Against>) -> Result<Number> {
+        let effects = [
+            ("earnings effect", "lower earnings", "higher earnings"),
+            ("multiple effect", "a lower multiple", "a higher multiple"),
+            ("debt effect", "money that left the company", "money that the company earned"),
+            ("currency effect", "the exchange rate", "the exchange rate"),
+        ];
+        let effects = effects.map(|(name, down, up)| (self.value_effect(name, against), down, up));
+        let total: f64 = effects.iter().flat_map(|(effect, ..)| effect).map(|e| e.amount).sum();
+        let mut largest: Option<(Number, &str)> = None;
+        for (effect, down, up) in effects {
+            let effect = effect?;
+            if largest.as_ref().is_none_or(|(l, _)| effect.amount * total > l.amount * total) {
+                let name = if effect.amount < 0.0 { down } else { up };
+                largest = Some((effect, name));
+            }
+        }
+        let (number, name) = largest.expect("there are four");
+        let how = format!("the largest of four effects, {}: {}", self.show(&number), number.how);
+        Ok(Number { form: Form::Words(name.into()), how, ..number })
+    }
+
     /// The effects and the money received add up to the change of the value.
     fn value_effect(&self, name: &str, against: Option<Against>) -> Result<Number> {
-        let bought = self.bought()?;
         let (e1, d1) = self.earnings_and_debt()?;
         let (m1, rate1) = (self.multiple()?.amount, self.rate(self.month)?);
         let (value0, e0, m0, rate0, received, mut from) = match against {
-            Some(Against::Earlier(months)) if self.month.plus(-months) > bought.month => {
+            Some(Against::Earlier(months))
+                if self.company.bought.as_ref().is_none_or(|b| self.month.plus(-months) > b.month) =>
+            {
                 let then = View { month: self.month.plus(-months), ..*self };
                 let (e0, d0) = then.earnings_and_debt()?;
                 let value = then.value()?.amount;
@@ -719,6 +767,7 @@ impl View<'_> {
                 )
             }
             Some(Against::Purchase | Against::Earlier(_)) => {
+                let bought = self.bought()?;
                 let cost = self.cost()?.amount;
                 (cost, bought.amount, bought.multiple, self.rate(bought.month)?, self.received(None), vec![])
             }
@@ -732,13 +781,17 @@ impl View<'_> {
         let times = |amount: f64| Form::Times.sentence(amount);
         let (amount, how) = match name {
             "earnings effect" => {
-                let change = self.money().sentence(e1.amount - e0);
-                (earnings, format!("{change} more or less a year, at the old multiple of {}", times(m0)))
+                let change = self.money().gap(e1.amount - e0);
+                let more = if e1.amount < e0 { "less" } else { "more" };
+                (earnings, format!("{change} {more} a year, at the old multiple of {}", times(m0)))
             }
             "multiple effect" => (
                 multiple,
                 format!("a multiple of {} instead of {}, on {}", times(m1), times(m0), self.show(&e1)),
             ),
+            "currency effect" if self.company.currency == self.fund.currency => {
+                (0.0, "the company reports in the currency of the fund".into())
+            }
             "currency effect" => (currency, format!("a rate of {rate1} instead of {rate0}")),
             _ => (
                 total - earnings - multiple - currency,
@@ -776,7 +829,7 @@ pub fn better_when_higher(question: &str) -> Option<bool> {
             }
         }
         What::Name("leverage" | "cost") => Some(false),
-        What::Name("month" | "reason" | "leverage limit") => None,
+        What::Name("month" | "reason" | "value reason" | "leverage limit") => None,
         What::Name(_) => Some(true),
     }
 }

@@ -24,7 +24,7 @@ pub enum Span {
     Year,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Measure {
     Money,
@@ -33,10 +33,14 @@ pub enum Measure {
     Other,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Unit {
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub scale: Option<f64>,
+    #[serde(skip)]
     pub currency: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub measure: Option<Measure>,
 }
 
@@ -217,7 +221,7 @@ impl Heading {
         match word {
             "utfall" | "utf" | "actual" | "actuals" | "act" | "verkligt" | "verklig" | "outcome"
             | "faktisk" => self.scenario = Some(Scenario::Actual),
-            "budget" | "budgeterat" | "budgeted" | "bud" | "budg" | "plan" => {
+            "budget" | "budgeterat" | "budgeted" | "bud" | "budg" | "plan" | "budsjett" => {
                 self.scenario = Some(Scenario::Budget)
             }
             "prognos" | "prognose" | "forecast" | "fcst" | "fc" => self.scenario = Some(Scenario::Forecast),
@@ -225,7 +229,9 @@ impl Heading {
             | "change" | "förändring" | "förändr" | "endring" | "index" | "delta" | "δ" | "vs" | "mot"
             | "growth" | "tillväxt" | "ib" | "ingående" | "opening" | "total" | "totalt" | "summa"
             | "andel" | "share" => self.ignored = true,
-            "py" | "ly" | "fjolår" | "fjolåret" | "ifjol" | "fgår" => self.year_before = true,
+            "py" | "ly" | "fjolår" | "fjolåret" | "ifjol" | "fgår" | "fjor" | "fjoråret" => {
+                self.year_before = true
+            }
             "föregående" | "föreg" | "fg" | "förra" | "prior" | "previous" | "prev" | "forrige" | "last"
             | "senaste" | "rullande" | "rolling" | "siste" | "past" => {
                 if twelve(next) {
@@ -241,9 +247,8 @@ impl Heading {
             "3m" | "6m" | "9m" | "12m" => {
                 self.span = Some(Span::Months(word.trim_end_matches('m').parse().expect("a number")))
             }
-            "ack" | "ackum" | "ackumulerat" | "ackumulerad" | "acc" | "ytd" | "cumulative" | "hittills" => {
-                self.span = Some(Span::ToDate)
-            }
+            "ack" | "ackum" | "ackumulerat" | "ackumulerad" | "acc" | "ytd" | "cumulative" | "hittills"
+            | "hittil" => self.span = Some(Span::ToDate),
             "date" if last == "to" => self.span = Some(Span::ToDate),
             "helår" | "helåret" | "fullyear" | "fy" => self.span = Some(Span::Year),
             "full" if next == "year" => self.span = Some(Span::Year),
@@ -323,8 +328,8 @@ impl Unit {
                 }
                 ("%" | "procent" | "percent", _) => other = Some(Measure::Percent),
                 (
-                    "st" | "antal" | "number" | "fte" | "ton" | "tonnes" | "tco2e" | "mwh" | "kwh" | "gwh"
-                    | "tim",
+                    "st" | "antal" | "number" | "fte" | "ton" | "tonn" | "tonnes" | "tco2e" | "mwh" | "kwh"
+                    | "gwh" | "tim",
                     _,
                 ) => other = Some(Measure::Other),
                 _ => {}

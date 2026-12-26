@@ -51,6 +51,9 @@ pub struct Company {
     /// received it.
     #[serde(default)]
     pub paid_out: BTreeMap<Month, f64>,
+    /// Values that the owner has set itself. They are used as they are, and not calculated.
+    #[serde(default)]
+    pub valued: BTreeMap<Month, Valued>,
     pub covenant: Option<Covenant>,
     /// Texts that a person wrote instead of the ones that the program writes.
     #[serde(default)]
@@ -71,6 +74,17 @@ pub struct Bought {
     pub net_debt: f64,
     /// The peers on that day.
     pub peers: f64,
+}
+
+/// A value from somebody else, in the currency of the fund.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Valued {
+    pub value: f64,
+    pub multiple: f64,
+    /// What they wrote about the change.
+    #[serde(default)]
+    pub said: String,
 }
 
 /// Net debt to EBITDA of the last twelve months, tested at the end of each quarter.
@@ -112,6 +126,8 @@ impl Fund {
                 company.owned > 0.0 && company.owned <= 1.0,
                 "{name}: “owned” is a part of 1, such as 0.72"
             );
+            let multiples = company.valued.values().map(|v| v.multiple);
+            ensure!(multiples.into_iter().all(|m| m > 0.0), "{name}: a multiple has to be more than zero");
             if let Some(bought) = &company.bought {
                 ensure!(bought.peers > 0.0, "{name}: the multiple of the peers has to be more than zero");
                 ensure!(Metric::find(&bought.on).is_some(), "{name}: there is no number “{}”", bought.on);

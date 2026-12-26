@@ -31,6 +31,14 @@ enum Command {
         #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(i32).range(1..=12))]
         year_starts: i32,
     },
+    /// Compares real reports with what a person wrote down about them, in data/reports.toml.
+    Lines {
+        /// A folder with the PDF files, each named by the last part of its address.
+        folder: PathBuf,
+        /// Show every line that is not right.
+        #[arg(long)]
+        details: bool,
+    },
     /// Measures the reader on made-up reports, one kind of mess at a time.
     Check {
         /// How many made-up companies for each kind.
@@ -48,6 +56,7 @@ enum Command {
 fn main() -> Result<()> {
     match Args::parse().command {
         Command::Read { file, month, year_starts } => read(&file, Setting { month, first: year_starts }),
+        Command::Lines { folder, details } => lines(&folder, details),
         Command::Check { companies, kept_aside, details } => {
             println!("{}", check::table(&check::packs(companies, kept_aside, details)?));
             Ok(())
@@ -83,6 +92,25 @@ fn read(file: &Path, setting: Setting) -> Result<()> {
             format!("{:?} {} to {}: {}", a.column.scenario, a.column.start, a.column.end, a.shown)
         });
         println!("{how:8}{metric:24}{:60}{shown}", line.label);
+    }
+    Ok(())
+}
+
+fn lines(folder: &Path, details: bool) -> Result<()> {
+    println!("| Report | Kept aside | Lines | Right | Asked | Missed | Wrong |\n|---|---|---:|---:|---:|---:|---:|");
+    for report in check::reports() {
+        let name = report.url.rsplit('/').next().expect("an address has a last part");
+        let Ok(data) = std::fs::read(folder.join(name)) else {
+            println!("| {} | | not in the folder |", report.company);
+            continue;
+        };
+        let (score, notes) = check::lines(&report, &data)?;
+        let aside = if report.kept_aside { "yes" } else { "" };
+        let numbers = [score.right, score.asked, score.missed, score.wrong].map(|n| n.to_string()).join(" | ");
+        println!("| [{}]({}) | {aside} | {} | {numbers} |", report.company, report.url, score.all());
+        if details {
+            println!("  {}", notes.join("\n  "));
+        }
     }
     Ok(())
 }

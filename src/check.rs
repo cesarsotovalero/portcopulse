@@ -29,7 +29,7 @@ pub struct Report {
     pub language: String,
     /// The rules were written without looking at it.
     pub kept_aside: bool,
-    /// The metric of each line that has one.
+    /// The metric of each line that has one. Nothing if the person was not sure, or if it depends on the table.
     pub lines: BTreeMap<String, String>,
 }
 
@@ -105,6 +105,7 @@ fn random(mess: &str, kept_aside: bool, dice: &mut Dice) -> (Layout, Truth) {
         .iter()
         .filter(|r| r.language == wanted && r.kept_aside == kept_aside)
         .flat_map(|r| &r.lines)
+        .filter(|(_, key)| !key.is_empty())
         .collect();
     let sales = dice.between(80e6, 1500e6);
     let gross_margin = dice.between(0.25, 0.7);
@@ -324,12 +325,15 @@ pub fn lines(report: &Report, data: &[u8]) -> Result<(Score, Vec<String>)> {
     let pack = Pack::read("", data, Setting { month: None, first: 1 })?;
     let books = Books::new(vec![pack], &Memory::new());
     let pack = &books.packs[0];
-    let known: BTreeMap<String, Metric> =
-        report.lines.iter().map(|(label, key)| (clean(label), Metric::of(key))).collect();
+    let known: BTreeMap<String, Option<Metric>> =
+        report.lines.iter().map(|(label, key)| (clean(label), Metric::find(key))).collect();
     let mut score = Score::default();
     let mut notes = Vec::new();
     for (line, found) in pack.lines.iter().zip(&pack.found) {
-        let real = known.get(&found.label).copied();
+        let real = match known.get(&found.label) {
+            Some(None) => continue,
+            real => real.copied().flatten(),
+        };
         match (real, found.metric) {
             (None, None) => {} // nothing to find and nothing found
             (Some(real), Some(metric)) if real == metric => score.right += 1,

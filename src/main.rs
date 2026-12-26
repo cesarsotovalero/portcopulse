@@ -62,7 +62,7 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Compares real reports with what a person wrote down about them, in data/reports.toml.
+    /// Compares real reports with the meaning of their lines in data/reports.toml.
     Lines {
         /// A folder with the PDF files, each named by the last part of its address.
         folder: PathBuf,

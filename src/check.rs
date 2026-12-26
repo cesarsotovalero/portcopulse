@@ -1,5 +1,5 @@
 //! Measures the reader. First on made-up reports, where every number is known, with one kind of mess at a time. Then on
-//! the lines of real reports, whose meaning a person wrote down.
+//! the lines of real reports, whose meaning is written down in `data/reports.toml`.
 
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -29,7 +29,7 @@ pub struct Report {
     pub language: String,
     /// The rules were written without looking at it.
     pub kept_aside: bool,
-    /// The metric of each line that has one. Nothing if the person was not sure, or if it depends on the table.
+    /// The metric of each line that has one. Nothing if it is not clear, or if it depends on the table.
     pub lines: BTreeMap<String, String>,
 }
 
@@ -347,7 +347,7 @@ pub fn packs(companies: u64, kept_aside: bool, details: bool) -> Result<BTreeMap
     Ok(scores)
 }
 
-/// Compares the lines of a real report with what a person wrote down.
+/// Compares the lines of a real report with `data/reports.toml`.
 pub fn lines(report: &Report, data: &[u8]) -> Result<(Score, Vec<String>)> {
     let pack = Pack::read("", data, Setting { month: None, first: 1 })?;
     let books = Books::new(vec![pack], &Memory::new());

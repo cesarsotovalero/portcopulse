@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it.
+type: software
+title: "PortcoPulse: monthly reports of a fund's companies, read and explained with the source of every number"
+authors:
+  - family-names: Soto Valero
+    given-names: César
+license: MIT
+url: https://www.cesarsotovalero.net/portcopulse/
+repository-code: https://github.com/cesarsotovalero/portcopulse
+keywords:
+  - private equity
+  - portfolio monitoring
+  - table extraction
+  - valuation
+  - Rust

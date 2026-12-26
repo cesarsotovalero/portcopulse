@@ -1,4 +1,4 @@
-# Reports of listed Swedish companies, and what their lines mean. A person read them and wrote this down. The files stay
+# Reports of companies listed in Sweden, and what their lines mean, written down from reading each report. The files stay
 # with the companies. Lines that are not here have no metric.
 
 [[report]]
@@ -401,7 +401,7 @@ kept_aside = false # the rules were written with it
 "Interest-bearing liabilities" = "debt"
 "Work in progress" = "inventory"
 
-# Kept aside: the rules were finished before a person read these.
+# Kept aside: the rules were finished before these were read.
 
 [[report]]
 company = "Bergman & Beving"

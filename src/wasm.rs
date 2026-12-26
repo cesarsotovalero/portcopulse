@@ -135,10 +135,15 @@ impl Page {
     }
 
     /// Many questions about one company at once.
+    /// Without a report, no question has an answer.
     pub fn answers(&self, company: usize, month: &str, questions: &str) -> Result<String, JsError> {
-        let view = self.view(company, month)?;
+        let view = self.view(company, month).ok();
         let questions: Vec<String> = serde_json::from_str(questions).map_err(error)?;
-        text(questions.iter().map(|question| answer(&view, question)).collect::<Vec<_>>())
+        let answer = |question: &String| match &view {
+            Some(view) => answer(view, question),
+            None => json!({ "question": question, "error": "there is no report" }),
+        };
+        text(questions.iter().map(answer).collect::<Vec<_>>())
     }
 
     /// One answer with all cells behind it.

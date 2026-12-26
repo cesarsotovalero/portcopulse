@@ -16,7 +16,6 @@ const COLUMNS = [
 function Row({ company, months, against }: { company: Company; months: string[]; against: string }) {
   const { page, fund, show, href } = useApp()
   const month = company.found?.month ?? fund.month
-  const base = company.found?.period ?? 'month'
   const answer = useAnswers(company.at, month, COLUMNS.map(([question]) => question))
   const beats = months.map((at): Beat => {
     // A quarter is asked at its last month.
@@ -36,15 +35,14 @@ function Row({ company, months, against }: { company: Company; months: string[];
         <small>{company.about}</small>
       </th>
       <td className="strip">
-        <Trace name={company.name} beats={beats} open={(question) => show({ company: company.at, month: fund.every === 3 ? month : month, question })} />
+        <Trace name={company.name} beats={beats} open={(beat) => show({ company: company.at, month: fund.every === 3 ? beat.month : month, question: beat.question })} />
         {urgent && <span className="hidden">Needs attention now.</span>}
       </td>
       {COLUMNS.map(([question, name]) => (
         <td key={question} data-name={name}>
-          <Figure company={company.at} month={month} answer={answer(question)} />
+          <Figure long={question === 'ebitda ltm' && company.currency !== fund.currency} company={company.at} month={month} answer={answer(question)} />
         </td>
       ))}
-      <td className="hidden">{base}</td>
     </tr>
   )
 }
@@ -62,7 +60,7 @@ export function FundPage({ took, reports }: { took: number; reports: number }) {
     const at = c.found?.month
     return at !== undefined && !answers(page, c.at, at, [`ebitda ${at} budget`])[0]!.error
   })
-  const months = Array.from({ length: fund.every === 3 ? 9 : 12 }, (_, at) => plus(month, fund.every * (at - (fund.every === 3 ? 8 : 11))))
+  const months = Array.from({ length: 12 }, (_, at) => plus(month, fund.every * (at - 11))).filter((at) => at >= fund.months[0]!)
   const sum = (question: string) => {
     const found = total(page, month, question)
     return found && { question, amount: found.amount, text: found.text, short: found.text.replace(`${fund.currency} `, ''), good: null }
@@ -80,13 +78,13 @@ export function FundPage({ took, reports }: { took: number; reports: number }) {
               : `${word(companies.length)} ${companies.length === 1 ? 'company' : 'companies'}`}
         </h1>
         <p>
-          {fund.about} This page read {reports} reports in {took < 950 ? `${(took / 1000).toFixed(1)} seconds` : `${Math.round(took / 1000)} seconds`}, in your
+          {fund.about} This page read {reports} {reports === 1 ? 'report' : 'reports'} in {took < 100 ? 'less than 0.1 seconds' : `${(took / 1000).toFixed(1)} seconds`}, in your
           browser. Click any number to see the cells that it comes from.
         </p>
       </div>
       {fund.problems.length > 0 && (
         <div className="notice" role="alert">
-          <p>These files can't be read:</p>
+          <p>Look at these files:</p>
           <ul>
             {fund.problems.map((problem) => (
               <li key={problem}>{problem}</li>
@@ -120,7 +118,7 @@ export function FundPage({ took, reports }: { took: number; reports: number }) {
         <p className="key">
           Each beat is the EBITDA of one {fund.every === 3 ? 'quarter' : 'month'} against{' '}
           {budget.every(Boolean) ? 'its budget' : budget.some(Boolean) ? 'its budget, or against last year where there is no budget' : 'the same quarter of last year'}.
-          One small square is 1% of sales. A line that stops has no report.
+          One small square is 1% of sales, and a beat ends at 7%. A line that stops has no report.
         </p>
       </div>
 

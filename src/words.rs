@@ -180,7 +180,13 @@ impl Heading {
                             used = 1;
                         }
                     }
-                } else if digits == 4 && year(n / 100).is_some() && (1..=12).contains(&(n % 100)) {
+                } else if digits == 4
+                    && year(n / 100).is_some()
+                    && (1..=12).contains(&(n % 100))
+                    // "3110 Injuries" has the number of an account.
+                    && (tokens.len() == 1
+                        || (0..tokens.len()).any(|i| i != at && Self::read(word(i)) != Self::default()))
+                {
                     (heading.year, heading.month) = (year(n / 100), Some(n % 100));
                 } else if digits == 6 && year(n / 100).is_some() && (1..=12).contains(&(n % 100)) {
                     (heading.year, heading.month) = (Some(n / 100), Some(n % 100));
@@ -347,6 +353,7 @@ impl Unit {
                 || matches!(
                     t.text.as_str(),
                     "belopp"
+                        | "beløp"
                         | "amounts"
                         | "amount"
                         | "i"

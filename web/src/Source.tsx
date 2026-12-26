@@ -155,7 +155,7 @@ export function Source({ shown }: { shown: Shown }) {
                       {source.file}, {source.place}
                     </button>
                     <span>
-                      {source.sign < 0 ? 'less ' : ''}
+                      {source.sign < 0 && source.shown > 0 ? 'less ' : ''}
                       {grouped(source.shown)}
                     </span>
                   </li>

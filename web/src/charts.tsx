@@ -1,10 +1,10 @@
-import { type ReactNode, useId } from 'react'
+import { type ReactNode } from 'react'
 import { useApp } from './app'
 import { type Answer, short } from './engine'
 
-const STEP = 40
+const WIDTH = 480
 const HALF = 32
-/** The paper of the strip has small squares of 4 points, and each of them is 1% of sales. */
+/** The height of one small square on the paper of the strip, which is 1% of sales. */
 const SQUARE = 4
 
 export interface Beat {
@@ -16,32 +16,26 @@ export interface Beat {
 }
 
 /** One company as a trace on the paper of the strip. The line is the budget, and each beat is a month away from it. */
-export function Trace({ name, beats, open }: { name: string; beats: Beat[]; open: (question: string) => void }) {
+export function Trace({ name, beats, open }: { name: string; beats: Beat[]; open: (beat: Beat) => void }) {
   const { tip } = useApp()
-  const paper = useId()
-  const width = beats.length * STEP
+  const step = WIDTH / beats.length
   const height = (share: number) => Math.max(-HALF + 3, Math.min(HALF - 3, share * SQUARE))
   let line = ''
   beats.forEach((beat, at) => {
-    const x = at * STEP
+    const x = at * step
     if (beat.share === undefined) return
     line += at === 0 || beats[at - 1]!.share === undefined ? `M${x} ${HALF}` : ''
-    line += `H${x + 13}L${x + 20} ${HALF - height(beat.share)}L${x + 27} ${HALF}H${x + STEP}`
+    line += `H${x + step / 2 - 7}L${x + step / 2} ${HALF - height(beat.share)}L${x + step / 2 + 7} ${HALF}H${x + step}`
   })
   const said = beats.filter((b) => b.share !== undefined).map((b) => `${short(b.month)}: ${b.text}`)
   return (
-    <svg className="trace" viewBox={`0 0 ${width} ${2 * HALF}`} role="img" aria-label={`EBITDA of ${name}. ${said.join('. ')}`}>
-      <pattern id={paper} width={5 * SQUARE} height={5 * SQUARE} y={HALF} patternUnits="userSpaceOnUse">
-        <path className="fine" d={[1, 2, 3, 4].map((n) => `M${n * SQUARE} 0V20M0 ${n * SQUARE}H20`).join('')} />
-        <path className="bold" d="M0 0V20M0 0H20" />
-      </pattern>
-      <rect width={width} height={2 * HALF} fill={`url(#${paper})`} />
+    <svg className="trace" preserveAspectRatio="none" viewBox={`0 0 ${WIDTH} ${2 * HALF}`} role="img" aria-label={`EBITDA of ${name}. ${said.join('. ')}`}>
       {beats.map((beat, at) =>
         beat.share === undefined || Math.abs(beat.share) < 0.05 ? null : (
           <path
             key={beat.month}
             className={beat.share > 0 ? 'above' : 'below'}
-            d={`M${at * STEP + 13} ${HALF}L${at * STEP + 20} ${HALF - height(beat.share)}L${at * STEP + 27} ${HALF}Z`}
+            d={`M${(at + 0.5) * step - 7} ${HALF}L${(at + 0.5) * step} ${HALF - height(beat.share)}L${(at + 0.5) * step + 7} ${HALF}Z`}
           />
         ),
       )}
@@ -50,12 +44,12 @@ export function Trace({ name, beats, open }: { name: string; beats: Beat[]; open
         <rect
           key={beat.month}
           className="hit"
-          x={at * STEP}
-          width={STEP}
+          x={at * step}
+          width={step}
           height={2 * HALF}
           onPointerMove={(event) => tip(event, beat.text)}
           onPointerLeave={() => tip(undefined)}
-          onClick={() => beat.share !== undefined && open(beat.question)}
+          onClick={() => beat.share !== undefined && open(beat)}
         />
       ))}
     </svg>
@@ -67,7 +61,7 @@ export interface Bar {
   answer: Answer | undefined
   /** Stands on the ground, and is no change. */
   whole?: boolean
-  /** Money that left the company is taken away. */
+  /** Money that left the company is taken away. That is no loss for the owner. */
   minus?: boolean
 }
 
@@ -89,10 +83,10 @@ export function Bridge({ bars, number }: { bars: Bar[]; number: (answer: Answer)
     <ol className="bridge">
       {placed.map((bar) => (
         <li key={bar.name}>
-          <span className="value">{number(bar.answer!)}</span>
+          <span className="value">{number(bar.minus ? { ...bar.answer!, good: null } : bar.answer!)}</span>
           <span className="plot">
             <span
-              className={bar.whole ? 'whole' : bar.amount > 0 ? 'above' : 'below'}
+              className={bar.whole || bar.minus ? 'whole' : bar.amount > 0 ? 'above' : 'below'}
               style={{ top: place(Math.max(bar.from, bar.to)), bottom: `calc(100% - ${place(Math.min(bar.from, bar.to))})` }}
             />
             <span className="ground" style={{ top: place(0) }} />

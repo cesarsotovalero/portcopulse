@@ -315,6 +315,9 @@ struct Page<'a> {
 impl<'a> Page<'a> {
     fn lines(&self, tables: &mut usize) -> Vec<Line> {
         let mut lines = Vec::new();
+        // "Belopp i tkr" at the top of the page is about all of its tables. A sentence with "SEK 5m" is not.
+        let top = self.rows.iter().take(8).flat_map(|row| &row.cells).filter(|c| Unit::alone(&c.text));
+        let page = top.map(|c| money(&c.text)).fold(Unit::default(), Unit::or);
         // The tables of the page, by the row of their headings and the left edge of their labels.
         let mut known: Vec<(usize, f32, usize)> = Vec::new();
         for (at, row) in self.rows.iter().enumerate() {
@@ -340,7 +343,7 @@ impl<'a> Page<'a> {
                     }
                 };
                 let section = self.caption(head, left);
-                let unit = unit_in(&label).or(money(&section));
+                let unit = unit_in(&label).or(money(&section)).or(page);
                 lines.push(Line { sheet: self.sheet, table, label, section, unit, amounts });
             }
         }
@@ -367,11 +370,23 @@ impl<'a> Page<'a> {
             let first = numbers.first()?;
             match label.filter(|c| has_letters(&c.text)) {
                 Some(cell) if Self::is_heading(cell) => None,
-                Some(cell) => Some((cell.text.clone(), cell.left, numbers)),
+                Some(cell) => Some((self.label_above(at, cell) + &cell.text, cell.left, numbers)),
                 None => self.label_around(at, first).map(|(text, left)| (text, left, numbers)),
             }
         };
         parts.into_iter().filter_map(part).collect()
+    }
+
+    /// The first rows of a long label with its numbers on the last one, which starts with a small letter.
+    fn label_above(&self, at: usize, cell: &Cell) -> String {
+        let small = |cell: &Cell| cell.text.starts_with(char::is_lowercase);
+        let above = self.rows[..at].last().filter(|row| self.rows[at].place - row.place < 14.0);
+        let alone = above.filter(|row| !row.cells.iter().any(|c| c.number.is_some()));
+        let start = alone.and_then(|row| row.cells.iter().find(|c| (c.left - cell.left).abs() < 12.0));
+        match start.filter(|start| small(cell) && has_letters(&start.text)) {
+            Some(start) => format!("{}{} ", self.label_above(at - 1, start), start.text),
+            None => String::new(),
+        }
     }
 
     /// A long label takes two rows, and its numbers can stand between them.
@@ -394,12 +409,19 @@ impl<'a> Page<'a> {
 
     /// The text of the headings above a number, and the row of the lowest one.
     fn heads_above(&self, at: usize, cell: &Cell) -> Option<(usize, String)> {
-        let over = |c: &&Cell| c.left < cell.right + 4.0 && cell.left < c.right + 4.0;
+        // "433" can end right of its heading. The longest number that ends at the same place shows the whole column.
+        let near = &self.rows[at.saturating_sub(40)..self.rows.len().min(at + 40)];
+        let same = near.iter().flat_map(|r| &r.cells).filter(|c| c.number.is_some());
+        let left = same
+            .filter(|c| (c.right - cell.right).abs() < 1.0 && ordinary(c))
+            .fold(cell.left, |left, c| left.min(c.left));
+        let over = |c: &&Cell| c.left < cell.right + 4.0 && left < c.right + 4.0;
         let middle = |c: &Cell| (c.left + c.right) / 2.0;
         let away = |c: &&Cell| (middle(c) - middle(cell)).abs();
         let headings = |row: usize| self.rows[row].cells.iter().filter(|c| Self::is_heading(c));
         let lowest = (0..at).rev().find(|&row| headings(row).any(|c| over(&c)))?;
-        let mut texts = vec![headings(lowest).find(over)?.text.as_str()];
+        let own = headings(lowest).filter(over).min_by(|a, b| away(a).total_cmp(&away(b)))?;
+        let mut texts = vec![own.text.as_str()];
         let mut place = self.rows[lowest].place;
         for row in (0..lowest).rev() {
             let near = place - self.rows[row].place < 18.0;

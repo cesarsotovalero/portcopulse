@@ -1,5 +1,6 @@
 //! The command line. `portcopulse --help` explains it.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
@@ -10,7 +11,7 @@ use portcopulse::month::Month;
 use portcopulse::portfolio::Portfolio;
 use portcopulse::say::{alerts, commentary, render};
 use portcopulse::table::Setting;
-use portcopulse::{check, example};
+use portcopulse::{check, example, report};
 
 /// Reads the monthly reports of the companies of a fund, and shows what changed and why.
 #[derive(Parser)]
@@ -28,6 +29,24 @@ enum Command {
     Run {
         /// Has fund.toml and a folder with the reports of each company.
         folder: PathBuf,
+    },
+    /// Writes the report for investors, with the source cell of every number.
+    Report {
+        /// Has fund.toml and a folder with the reports of each company.
+        folder: PathBuf,
+        /// The HTML file to write.
+        file: PathBuf,
+        /// The newest month if nothing is said.
+        #[arg(long)]
+        month: Option<Month>,
+    },
+    /// Shows what each holding is worth, in the lines that the program carry reads.
+    Values {
+        /// Has fund.toml and a folder with the reports of each company.
+        folder: PathBuf,
+        /// The newest month if nothing is said.
+        #[arg(long)]
+        month: Option<Month>,
     },
     /// Shows how each line of one report is understood.
     Read {
@@ -69,6 +88,16 @@ fn main() -> Result<()> {
     match Args::parse().command {
         Command::Example { folder } => example(&folder),
         Command::Run { folder } => run(&folder),
+        Command::Report { folder, file, month } => {
+            let (portfolio, month) = open(&folder, month)?;
+            std::fs::write(&file, report::write(&portfolio, month, &BTreeMap::new())?)
+                .with_context(|| format!("{} can't be written", file.display()))
+        }
+        Command::Values { folder, month } => {
+            let (portfolio, month) = open(&folder, month)?;
+            print!("{}", portfolio.values(month));
+            Ok(())
+        }
         Command::Read { file, month, year_starts, json } => {
             read(&file, Setting { month, first: year_starts }, json)
         }
@@ -112,10 +141,16 @@ fn files(folder: &Path) -> Result<Vec<(String, Vec<u8>)>> {
     Ok(files)
 }
 
-fn run(folder: &Path) -> Result<()> {
+/// The fund of a folder, at a month or at its newest one.
+fn open(folder: &Path, month: Option<Month>) -> Result<(Portfolio, Month)> {
     let (portfolio, problems) = Portfolio::read(&files(folder)?)?;
-    problems.iter().for_each(|problem| println!("Not read: {problem}"));
-    let month = portfolio.month().context("no report could be read")?;
+    problems.iter().for_each(|problem| eprintln!("Problem: {problem}"));
+    let month = month.or(portfolio.month()).context("no report could be read")?;
+    Ok((portfolio, month))
+}
+
+fn run(folder: &Path) -> Result<()> {
+    let (portfolio, month) = open(folder, None)?;
     println!("{}, {}", portfolio.fund.name, month.name());
     for (at, company) in portfolio.fund.companies.iter().enumerate() {
         let Some(view) = portfolio.view(at, month) else {
@@ -149,13 +184,13 @@ fn run(folder: &Path) -> Result<()> {
     Ok(())
 }
 
-fn open(file: &Path, setting: Setting) -> Result<Pack> {
+fn pack(file: &Path, setting: Setting) -> Result<Pack> {
     let data = std::fs::read(file).with_context(|| format!("{} can't be opened", file.display()))?;
     Pack::read(&file.file_name().unwrap_or_default().to_string_lossy(), &data, setting)
 }
 
 fn read(file: &Path, setting: Setting, json: bool) -> Result<()> {
-    let books = Books::new(vec![open(file, setting)?], &Memory::new());
+    let books = Books::new(vec![pack(file, setting)?], &Memory::new());
     let pack = &books.packs[0];
     if json {
         let kept = Kept { month: pack.month, link: None, lines: pack.lines.clone() };

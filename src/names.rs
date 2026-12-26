@@ -133,7 +133,11 @@ fn family(clean: &str) -> Option<Metric> {
         && has(&asset)
     {
         Some(Metric::of("capex"))
-    } else if has(&moves) && has(&working) && !has(&["långfristig", "long-term"]) {
+    } else if has(&moves)
+        && has(&working)
+        && !has(&["långfristig", "long-term"])
+        && !starts(&["operating income", "rörelseintäkter", "rörelsens intäkter"])
+    {
         Some(Metric::of("working_capital_change"))
     } else {
         None

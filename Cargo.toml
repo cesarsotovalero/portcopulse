@@ -46,3 +46,4 @@ strip = false # wasm-bindgen needs the names
 
 [lints.clippy]
 all = { level = "deny", priority = -1 }
+type_complexity = "allow"

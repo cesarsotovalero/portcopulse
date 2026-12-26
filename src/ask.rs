@@ -281,7 +281,7 @@ impl View<'_> {
         let (text, short) = if size == zero {
             let same =
                 if name == "budget" { "in line with budget".into() } else { format!("the same as {name}") };
-            (same, size.trim_start_matches("SEK ").to_owned())
+            (same, "0".into())
         } else {
             let (word, sign) = if amount > 0.0 { ("above", "+") } else { ("below", "−") };
             let plain =
@@ -733,7 +733,7 @@ impl View<'_> {
         let effects = [
             ("earnings effect", "lower earnings", "higher earnings"),
             ("multiple effect", "a lower multiple", "a higher multiple"),
-            ("debt effect", "money that left the company", "money that the company earned"),
+            ("debt effect", "higher net debt", "lower net debt"),
             ("currency effect", "the exchange rate", "the exchange rate"),
         ];
         let effects = effects.map(|(name, down, up)| (self.value_effect(name, against), down, up));

@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::grid::{self, Sheet};
@@ -45,6 +45,10 @@ impl Pack {
         let sheets = grid::read(data).with_context(|| format!("{file} can't be read"))?;
         let reading = table::read(file, &sheets, setting)
             .with_context(|| format!("{file} has no month in its name or its titles"))?;
+        ensure!(
+            !reading.lines.is_empty(),
+            "{file} has no table with a month, a year or a budget above its numbers"
+        );
         Ok(Self {
             file: file.into(),
             month: reading.month,

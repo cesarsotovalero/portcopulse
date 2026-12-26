@@ -112,7 +112,7 @@ fn by_words(line: &Line, memory: &Memory) -> Match {
         found.metric = Some(metric);
         found.how = How::Words;
     } else if let Some((metric, score, second)) = closest(&found.label) {
-        found.guess = Some(metric).filter(|_| score >= 0.5);
+        found.guess = (score >= 0.5).then_some(metric);
         if score >= 0.8 {
             // Good enough if the sums agree, and if no other metric is as close.
             (found.how, found.why) = (How::Open, (score - second >= 0.1).then_some(Why::CloseWords));
@@ -233,6 +233,19 @@ fn parts_of(at: usize, found: &[Match]) -> Vec<(usize, f64)> {
 /// Lets the sums of the table confirm or doubt what the words say.
 fn by_sums(lines: &[Line], table: &[usize], found: &mut [Match]) {
     let of = Metric::of;
+    // In an income statement, the change of the inventory is an income. Swedish law puts it there.
+    for &at in table {
+        let result = ["gross_profit", "ebitda", "adjusted_ebitda", "ebit"].map(of);
+        if !found[at].metric.or(found[at].guess).is_some_and(|m| result.contains(&m)) {
+            continue;
+        }
+        for (part, _) in parts_of(at, found) {
+            let m = &mut found[part];
+            if m.metric == Some(of("working_capital_change")) && m.how == How::Words {
+                (m.metric, m.how) = (Some(of("other_income")), How::Sums);
+            }
+        }
+    }
     let costs = ["other_costs", "personnel", "direct_costs", "one_off", "depreciation"].map(of);
     // 1 if the part makes the sum larger, whatever sign the company writes before costs.
     let direction = |part: usize, sign: f64| {
@@ -389,6 +402,11 @@ fn costs_have_a_minus(lines: &[Line], table: &[usize], found: &[Match]) -> bool 
 
 fn factors(lines: &[Line], table: &[usize], found: &mut [Match]) {
     let minus = costs_have_a_minus(lines, table, found);
+    // Added to a result or taken away from it.
+    let signs: HashMap<usize, f64> = (table.iter())
+        .filter(|&&at| found[at].metric == Some(Metric::of("profit_before_tax")))
+        .flat_map(|&at| parts_of(at, found))
+        .collect();
     for &at in table {
         let Some(metric) = found[at].metric else { continue };
         let definition = metric.get();
@@ -400,7 +418,8 @@ fn factors(lines: &[Line], table: &[usize], found: &mut [Match]) {
             Kind::Flow if definition.key == "interest" && !minus => {
                 let label = &found[at].label;
                 let income = label.contains("intäkt") || label.contains("income");
-                income && !label.contains("kostnad") && !label.contains("expense")
+                let alone = income && !label.contains("kostnad") && !label.contains("expense");
+                signs.get(&at).map_or(alone, |sign| *sign > 0.0)
             }
             Kind::Flow => definition.cost && minus,
             Kind::Level => matches!(definition.key.as_str(), "debt" | "payables") && shown < 0.0,

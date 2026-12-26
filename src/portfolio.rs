@@ -99,9 +99,17 @@ impl Portfolio {
                     // Excel writes "~$" files next to an open one.
                     .filter(|(name, _)| !name.starts_with(['.', '~']))
                     .filter_map(|(name, data)| {
-                        Pack::read(name, data, setting)
+                        let pack = Pack::read(name, data, setting)
                             .map_err(|e| problems.push(format!("{start}{e:#}")))
-                            .ok()
+                            .ok()?;
+                        // A cell of Excel can hold whole kronor and show thousands. A page can't say so.
+                        let printed = pack.sheets.iter().any(|sheet| sheet.paper.is_some());
+                        if printed && pack.lines.iter().all(|line| line.unit.scale.is_none()) {
+                            problems.push(format!(
+                                "{start}{name} has no unit such as “tkr”, so its numbers are taken as they are"
+                            ));
+                        }
+                        Some(pack)
                     })
                     .collect();
                 Books::new(packs, decisions.get(&company.folder).unwrap_or(&Memory::new()))

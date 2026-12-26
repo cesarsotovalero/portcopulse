@@ -28,6 +28,8 @@ export function Figure({ answer, company, month, long }: { answer: Answer | unde
 /** A text with its answers, and with everything that can't be sent. */
 export function Words({ parts, company, month }: { parts: Part[]; company: number; month: string }) {
   const { shown, show } = useApp()
+  // A button can be the last thing on a line. The comma after it stays with it.
+  const comma = (at: number) => (parts[at - 1]?.ask ? (/^[.,]+/.exec(parts[at]?.text ?? '')?.[0] ?? '') : '')
   return parts.map((part, at) => {
     if (part.problem) {
       return (
@@ -37,12 +39,15 @@ export function Words({ parts, company, month }: { parts: Part[]; company: numbe
       )
     }
     const { ask } = part
-    if (!ask) return part.text
+    if (!ask) return part.text.slice(comma(at).length)
     const on = shown?.company === company && shown.month === month && shown.question === ask
     return (
-      <button key={at} type="button" className="number" aria-pressed={on} title="Show where it comes from" onClick={() => show({ company, month, question: ask })}>
-        {part.text}
-      </button>
+      <span key={at} className="together">
+        <button type="button" className="number" aria-pressed={on} title="Show where it comes from" onClick={() => show({ company, month, question: ask })}>
+          {part.text}
+        </button>
+        {comma(at + 1)}
+      </span>
     )
   })
 }

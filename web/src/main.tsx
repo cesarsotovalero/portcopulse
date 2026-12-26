@@ -69,6 +69,7 @@ function Main({ first }: { first: Opened }) {
     scrollTo(0, 0)
     show(undefined)
   }, [name, route, folder])
+  useEffect(() => show(undefined), [month])
   const current = opened[at]
   const app = useMemo((): App | undefined => {
     if (!current) return undefined
@@ -177,9 +178,11 @@ function Main({ first }: { first: Opened }) {
               open={(list) => {
                 const files = new Files()
                 for (const [path, data] of list) files.add(path, data)
-                setOpened((all) => ({ ...all, own: read(files) }))
+                const own = read(files)
+                setOpened((all) => ({ ...all, own }))
                 setMonth(undefined)
-                go('/own')
+                const { companies }: Fund = JSON.parse(own.page.fund())
+                go(companies.length === 1 ? `/own/company/${encodeURIComponent(companies[0]!.folder)}` : '/own')
               }}
             />
           </div>

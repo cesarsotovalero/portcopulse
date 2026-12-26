@@ -148,8 +148,10 @@ function Table({ company, month }: { company: Company; month: string }) {
   ]
   const answer = useAnswers(company.at, month, ROWS.flatMap(([, key]) => columns.map(([, time]) => `${key} ${time}`)))
   // One-off costs of zero are no news.
-  const has = (question: string) => answer(question) !== undefined && !(question.startsWith('one off') && answer('one off ltm')?.short === '0')
-  const used = columns.filter(([, time]) => ROWS.some(([, key]) => has(`${key} ${time}`)))
+  const rows = ROWS.filter(([, key]) => key !== 'one off' || [base, 'ytd', 'ltm'].some((time) => (answer(`one off ${time}`)?.short ?? '0') !== '0'))
+  // What a company has at the end of a month has no sum over many of them.
+  const find = (key: string, time: string) => (LEVELS.has(key) && /ytd|ltm/.test(time) ? undefined : answer(`${key} ${time}`))
+  const used = columns.filter(([, time]) => rows.some(([, key]) => find(key, time)))
   return (
     <section>
       <h2>All numbers</h2>
@@ -164,11 +166,13 @@ function Table({ company, month }: { company: Company; month: string }) {
             </tr>
           </thead>
           <tbody>
-            {ROWS.filter(([, key]) => used.some(([, time]) => has(`${key} ${time}`))).map(([name, key]) => (
+            {rows.filter(([, key]) => used.some(([, time]) => find(key, time))).map(([name, key]) => (
               <tr key={key}>
                 <th scope="row">{name}</th>
                 {used.map(([, time]) => (
-                  <td key={time}>{!(LEVELS.has(key) && /ytd|ltm/.test(time)) && <Figure answer={answer(`${key} ${time}`)} company={company.at} month={month} />}</td>
+                  <td key={time}>
+                    <Figure answer={find(key, time)} company={company.at} month={month} />
+                  </td>
                 ))}
               </tr>
             ))}
@@ -253,7 +257,7 @@ export function CompanyPage({ company }: { company: Company }): ReactNode {
           <a href={href('')}>All companies</a>
         </p>
         <h1>{company.name}</h1>
-        <p>{company.about}.</p>
+        {company.about && <p>{company.about}.</p>}
       </div>
       <p className="commentary">
         <Words parts={text} company={company.at} month={month} />

@@ -109,7 +109,7 @@ pub fn month_named(word: &str) -> Option<i32> {
     }
     // "mar" is March, and "sept" is as good as "sep".
     let fits = |name: &&str| *name == word || (len <= 4 && name.starts_with(word));
-    NAMES.iter().position(|names| names.iter().any(|n| fits(n))).map(|at| at as i32 + 1)
+    NAMES.iter().position(|names| names.iter().any(fits)).map(|at| at as i32 + 1)
 }
 
 #[cfg(test)]

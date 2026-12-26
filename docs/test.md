@@ -107,6 +107,9 @@ that are read from PDF files are the same as in the workbooks.
 Two of the eight reports can't be compared. One doesn't say its unit when it is printed, and the program warns about that.
 The other one has a row for each month, which the program reads in Excel but not in PDF, and it says so.
 
+A table has to fit on the width of a page. If its last columns are printed on a page of their own, they have no labels
+there, and their numbers are missed.
+
 ## Are the reasons right?
 
 Investor AB publishes every quarter what each company of Patricia Industries is worth and at which multiple, and says in

@@ -1,20 +1,70 @@
+//! The command line. `portcopulse --help` explains it.
+
+use std::path::{Path, PathBuf};
+
 use anyhow::{Context, Result};
-use portcopulse::{grid, table, map};
+use clap::{Parser, Subcommand};
+use portcopulse::books::{Books, Pack};
+use portcopulse::map::{How, Memory};
+use portcopulse::month::Month;
+use portcopulse::table::Setting;
+
+/// Reads the monthly reports of the companies of a fund, and shows what changed and why.
+#[derive(Parser)]
+#[command(version)]
+struct Args {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Shows how each line of one report is understood.
+    Read {
+        /// An Excel or PDF file.
+        file: PathBuf,
+        /// The month of the report, such as 2026-11, if the file does not say it.
+        #[arg(long)]
+        month: Option<Month>,
+        /// The first month of the financial year.
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(i32).range(1..=12))]
+        year_starts: i32,
+    },
+}
+
 fn main() -> Result<()> {
-    let path = std::env::args().nth(1).context("file")?;
-    let first = std::env::args().nth(2).map_or(1, |a| a.parse().unwrap());
-    let sheets = grid::read(&std::fs::read(&path)?)?;
-    let name = std::path::Path::new(&path).file_name().unwrap().to_string_lossy().into_owned();
-    let reading = table::read(&name, &sheets, table::Setting { month: None, first }).context("no month")?;
-    if std::env::var("CELLS").is_ok() { for s in &sheets { println!("=== {} {} {:?}", s.name, s.hidden, s.paper); for r in &s.rows { print!("{:.0}:", r.place); for c in &r.cells { print!(" [{:.0}-{:.0} {}{}]", c.left, c.right, c.text, if c.number.is_some() {"#"} else {""}); } println!(); } } }
-    println!("month {}", reading.month);
-    let found = map::matches(&reading.lines, &Default::default());
+    match Args::parse().command {
+        Command::Read { file, month, year_starts } => read(&file, Setting { month, first: year_starts }),
+    }
+}
+
+fn open(file: &Path, setting: Setting) -> Result<Pack> {
+    let data = std::fs::read(file).with_context(|| format!("{} can't be opened", file.display()))?;
+    Pack::read(&file.file_name().unwrap_or_default().to_string_lossy(), &data, setting)
+}
+
+fn read(file: &Path, setting: Setting) -> Result<()> {
+    let books = Books::new(vec![open(file, setting)?], &Memory::new());
+    let pack = &books.packs[0];
+    println!("Report for {}", pack.month.name());
     let mut table = 0;
-    for (i, (l, m)) in reading.lines.iter().zip(&found).enumerate() {
-        if l.table != table { table = l.table; println!("--- {} table {}", sheets[l.sheet].name, table); }
-        print!("{i} {:44.44} {:?} {}{} {:?} {:?} {}x {:?}", l.label, m.how, m.metric.map_or("-", |m| &m.get().key), if m.counted {"*"} else {""}, m.guess.map(|m| &m.get().key), m.why, m.factor, m.parts);
-        for a in &l.amounts { print!(" | {:?} {}..{} {}", a.column.scenario, a.column.start, a.column.end, a.shown); }
-        println!();
+    for (line, found) in pack.lines.iter().zip(&pack.found) {
+        if line.table != table {
+            table = line.table;
+            println!("\n{}, table {table}", pack.sheets[line.sheet].name);
+        }
+        let metric = found.metric.or(found.guess).map_or("", |m| m.get().key.as_str());
+        let how = match found.how {
+            How::Words => "words",
+            How::Sums => "sums",
+            How::Memory => "decided",
+            How::Open => "ASK",
+            How::Unused => "",
+        };
+        let shown = line.amounts.first().map_or(String::new(), |a| {
+            format!("{:?} {} to {}: {}", a.column.scenario, a.column.start, a.column.end, a.shown)
+        });
+        println!("{how:8}{metric:24}{:60}{shown}", line.label);
     }
     Ok(())
 }

@@ -64,9 +64,11 @@ fn workbook(mut book: Xlsx<File>) -> Result<Vec<Sheet>> {
     let mut merged = std::collections::HashMap::new();
     for name in book.sheet_names() {
         if let Ok(styles) = book.worksheet_style(&name) {
-            for (row, column, style) in styles.start().map(|s| (s, &styles)).into_iter().flat_map(|((r, c), s)| {
-                s.cells().map(move |(row, column, style)| (row as u32 + r, column as u32 + c, style))
-            }) {
+            for (row, column, style) in
+                styles.start().map(|s| (s, &styles)).into_iter().flat_map(|((r, c), s)| {
+                    s.cells().map(move |(row, column, style)| (row + r, column + c, style))
+                })
+            {
                 if let Some(format) = &style.number_format {
                     formats.insert((name.clone(), row, column), Shown::by(&format.format_code));
                 }
@@ -131,7 +133,12 @@ where
             .filter(|row| !row.cells.is_empty())
             .collect();
         numbers(&mut rows);
-        sheets.push(Sheet { name: info.name, hidden: info.visible != SheetVisible::Visible, paper: None, rows });
+        sheets.push(Sheet {
+            name: info.name,
+            hidden: info.visible != SheetVisible::Visible,
+            paper: None,
+            rows,
+        });
     }
     Ok(sheets)
 }
@@ -158,7 +165,7 @@ fn write(number: f64, percent: bool) -> String {
     let rounded = (number.abs() * 100.0).round() / 100.0;
     let whole = rounded.trunc() as u64;
     let mut text = whole.to_string();
-    for at in (1..text.len()).rev().filter(|at| (text.len() - at) % 3 == 0).collect::<Vec<_>>() {
+    for at in (1..text.len()).rev().filter(|at| (text.len() - at).is_multiple_of(3)).collect::<Vec<_>>() {
         // Years and other small numbers stay as they are.
         if whole >= 10_000 {
             text.insert(at, '\u{a0}');
@@ -175,7 +182,8 @@ fn write(number: f64, percent: bool) -> String {
 /// "EBITA1)" has a note at the foot of the page.
 fn without_note(text: &str) -> &str {
     let cut = text.strip_suffix(')').map(|t| t.trim_end_matches(|c: char| c.is_ascii_digit()));
-    cut.filter(|cut| cut.len() + 1 < text.len() && has_letters(cut) && !text.contains('(')).map_or(text, str::trim_end)
+    cut.filter(|cut| cut.len() + 1 < text.len() && has_letters(cut) && !text.contains('('))
+        .map_or(text, str::trim_end)
 }
 
 pub fn has_letters(text: &str) -> bool {
@@ -184,10 +192,13 @@ pub fn has_letters(text: &str) -> bool {
 
 /// Finds the numbers that are typed as text, and takes the notes off the words. If a comma always stands before three digits, it separates thousands.
 pub fn numbers(rows: &mut [Row]) {
-    let texts = || rows.iter().flat_map(|row| &row.cells).filter(|c| c.number.is_none()).map(|c| c.text.as_str());
+    let texts =
+        || rows.iter().flat_map(|row| &row.cells).filter(|c| c.number.is_none()).map(|c| c.text.as_str());
     let with_comma: Vec<&str> =
         texts().filter(|t| t.contains(',') && number(t, Comma::Decimal).is_some()).collect();
-    let group = |text: &&str| text.trim_end_matches([')', '-', '%', ' ']).rsplit(',').next().is_some_and(|t| t.len() == 3);
+    let group = |text: &&str| {
+        text.trim_end_matches([')', '-', '%', ' ']).rsplit(',').next().is_some_and(|t| t.len() == 3)
+    };
     let points = texts().any(|t| t.contains('.') && t.contains(',') && t.rfind('.') > t.rfind(','));
     let comma = if points || !with_comma.is_empty() && with_comma.iter().all(group) {
         Comma::Group
@@ -216,7 +227,10 @@ mod tests {
 
     #[test]
     fn notes_are_no_part_of_a_word() {
-        assert_eq!(["EBITA1)", "Other 2)", "Sales (tkr)", "(12)", "USD m2)"].map(without_note), ["EBITA", "Other", "Sales (tkr)", "(12)", "USD m"]);
+        assert_eq!(
+            ["EBITA1)", "Other 2)", "Sales (tkr)", "(12)", "USD m2)"].map(without_note),
+            ["EBITA", "Other", "Sales (tkr)", "(12)", "USD m"]
+        );
     }
 
     #[test]

@@ -8,6 +8,15 @@ use crate::words::{Measure, Unit};
 
 /// A label without what does not matter: numbers of accounts, units, "total", dots and capital letters.
 pub fn clean(label: &str) -> String {
+    // "Operating profit (EBITA)" says in brackets what it is.
+    if let Some((_, inside)) = label.split_once('(')
+        && let Some((inside, _)) = inside.split_once(')')
+        && let short = inside.trim().to_lowercase()
+        && matches!(short.as_str(), "ebitda" | "ebita" | "ebit")
+        && !label.to_lowercase().starts_with(&short)
+    {
+        return short;
+    }
     let mut text = String::new();
     let mut depth = 0;
     for c in label.chars().flat_map(char::to_lowercase) {
@@ -52,13 +61,25 @@ pub fn is_part(label: &str) -> bool {
 pub fn is_ratio(label: &str, unit: Unit) -> bool {
     let label = label.to_lowercase();
     unit.measure == Some(Measure::Percent)
-        || ["tillväxt", "growth", "andel ", "share of", "per anställd", "per employee", "dagar", "days", "i % av"]
-            .iter()
-            .any(|word| label.contains(word))
+        || [
+            "tillväxt",
+            "growth",
+            "andel ",
+            "share of",
+            "per anställd",
+            "per employee",
+            "dagar",
+            "days",
+            "i % av",
+        ]
+        .iter()
+        .any(|word| label.contains(word))
 }
 
 static KNOWN: LazyLock<HashMap<&str, Metric>> = LazyLock::new(|| {
-    Metric::all().flat_map(|metric| metric.get().words.iter().map(move |word| (word.as_str(), metric))).collect()
+    Metric::all()
+        .flat_map(|metric| metric.get().words.iter().map(move |word| (word.as_str(), metric)))
+        .collect()
 });
 
 /// The metric with exactly this name.
@@ -68,8 +89,12 @@ pub fn known(clean: &str) -> Option<Metric> {
 
 /// The line is one of those that no analysis needs.
 pub fn is_unused(clean: &str) -> bool {
-    // "Cash flow from operating activities before changes in working capital"
-    clean.contains("före förändring") || clean.contains("before change") || unused().iter().any(|word| word == clean)
+    // Such as "cash flow from operating activities before changes in working capital".
+    const OTHER: [&str; 9] = [
+        "före förändring", "before change", "beginning of", "periodens början", "årets början", "after tax",
+        "efter skatt", "non-interest", "icke räntebärande",
+    ];
+    OTHER.iter().any(|part| clean.contains(part)) || unused().iter().any(|word| word == clean)
 }
 
 /// Words that are in the names of many metrics, such as "costs", say little about which one it is.
@@ -88,7 +113,8 @@ static WEIGHTS: LazyLock<HashMap<&str, f64>> = LazyLock::new(|| {
 
 fn weight(word: &str) -> f64 {
     WEIGHTS.get(word).copied().unwrap_or(match word {
-        "och" | "and" | "of" | "av" | "för" | "for" | "i" | "in" | "the" | "till" | "to" | "from" | "från" => 0.1,
+        "och" | "and" | "of" | "av" | "för" | "for" | "i" | "in" | "the" | "till" | "to" | "from"
+        | "från" => 0.1,
         _ => 0.8,
     })
 }
@@ -102,7 +128,10 @@ fn alike(word: &str, name: &str) -> f64 {
     let count = word.chars().count().min(name.chars().count());
     let (short, long) = if word.chars().count() == count { (word, name) } else { (name, word) };
     // A longer word that starts like the name is a plural, or something else: "banklån" is no "bank".
-    if count >= 3 && long.starts_with(short) && (short == word || long.chars().count() <= count + 3 && count > 4) {
+    if count >= 3
+        && long.starts_with(short)
+        && (short == word || long.chars().count() <= count + 3 && count > 4)
+    {
         return 0.9;
     }
     if count >= 5 && one_typo(short, long) {
@@ -152,7 +181,9 @@ fn closeness(label: &[&str], name: &str) -> f64 {
 pub fn closest(clean: &str) -> Option<(Metric, f64, f64)> {
     let label: Vec<&str> = clean.split(' ').collect();
     let mut best: Vec<(Metric, f64)> = Metric::all()
-        .map(|metric| (metric, metric.get().words.iter().map(|word| closeness(&label, word)).fold(0.0, f64::max)))
+        .map(|metric| {
+            (metric, metric.get().words.iter().map(|word| closeness(&label, word)).fold(0.0, f64::max))
+        })
         .collect();
     best.sort_by(|a, b| b.1.total_cmp(&a.1));
     (best[0].1 > 0.0).then(|| (best[0].0, best[0].1, best[1].1))
@@ -169,6 +200,7 @@ mod tests {
         assert_eq!(clean("Adj. EBITDA, SEK m"), "adj ebitda");
         assert_eq!(clean("TOTAL REVENUE"), "revenue");
         assert_eq!(clean("- varav hyror"), "hyror");
+        assert_eq!(clean("Rörelseresultat (EBITA)"), "ebita");
         assert!(is_part("- varav hyror") && !is_part("Hyror"));
     }
 

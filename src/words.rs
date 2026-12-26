@@ -115,7 +115,9 @@ fn boundary(word: &str) -> usize {
     let letters = word.chars().take_while(|c| c.is_alphabetic()).map(char::len_utf8).sum::<usize>();
     if digits == 4 && word.len() > 4 && !word.as_bytes()[4].is_ascii_digit() {
         4
-    } else if (letters >= 3 || word.starts_with("fy")) && word[letters..].starts_with(|c: char| c.is_ascii_digit()) {
+    } else if (letters >= 3 || word.starts_with("fy"))
+        && word[letters..].starts_with(|c: char| c.is_ascii_digit())
+    {
         letters
     } else {
         word.len()
@@ -146,7 +148,8 @@ impl Heading {
             if let Some(month) = month_named(&token.text) {
                 let range = heading.month.is_some()
                     && named.is_some_and(|from| {
-                        (from + 1..=at).any(|i| tokens[i].before == '-' || matches!(word(i), "to" | "till" | "til"))
+                        (from + 1..=at)
+                            .any(|i| tokens[i].before == '-' || matches!(word(i), "to" | "till" | "til"))
                     });
                 if range {
                     heading.from = heading.month;
@@ -165,7 +168,10 @@ impl Heading {
                         } else if (1..=12).contains(&second) {
                             heading.month = Some(second);
                             // The day, if there is one.
-                            used += usize::from(tokens.get(at + 2).is_some_and(|t| t.before == next) && small(at + 2).is_some());
+                            used += usize::from(
+                                tokens.get(at + 2).is_some_and(|t| t.before == next)
+                                    && small(at + 2).is_some(),
+                            );
                         } else {
                             used = 1;
                         }
@@ -209,17 +215,19 @@ impl Heading {
     fn word(&mut self, word: &str, next: &str, last: &str) {
         let twelve = |w: &str| matches!(w, "12" | "12m" | "twelve" | "tolv");
         match word {
-            "utfall" | "utf" | "actual" | "actuals" | "act" | "verkligt" | "verklig" | "outcome" | "faktisk" => {
-                self.scenario = Some(Scenario::Actual)
+            "utfall" | "utf" | "actual" | "actuals" | "act" | "verkligt" | "verklig" | "outcome"
+            | "faktisk" => self.scenario = Some(Scenario::Actual),
+            "budget" | "budgeterat" | "budgeted" | "bud" | "budg" | "plan" => {
+                self.scenario = Some(Scenario::Budget)
             }
-            "budget" | "budgeterat" | "budgeted" | "bud" | "budg" | "plan" => self.scenario = Some(Scenario::Budget),
             "prognos" | "prognose" | "forecast" | "fcst" | "fc" => self.scenario = Some(Scenario::Forecast),
-            "avvikelse" | "avvik" | "avv" | "diff" | "differens" | "difference" | "variance" | "var" | "change"
-            | "förändring" | "förändr" | "endring" | "index" | "delta" | "δ" | "vs" | "mot" | "growth" | "tillväxt"
-            | "ib" | "ingående" | "opening" | "total" | "totalt" | "summa" | "andel" | "share" => self.ignored = true,
+            "avvikelse" | "avvik" | "avv" | "diff" | "differens" | "difference" | "variance" | "var"
+            | "change" | "förändring" | "förändr" | "endring" | "index" | "delta" | "δ" | "vs" | "mot"
+            | "growth" | "tillväxt" | "ib" | "ingående" | "opening" | "total" | "totalt" | "summa"
+            | "andel" | "share" => self.ignored = true,
             "py" | "ly" | "fjolår" | "fjolåret" | "ifjol" | "fgår" => self.year_before = true,
-            "föregående" | "föreg" | "fg" | "förra" | "prior" | "previous" | "prev" | "forrige" | "last" | "senaste"
-            | "rullande" | "rolling" | "siste" | "past" => {
+            "föregående" | "föreg" | "fg" | "förra" | "prior" | "previous" | "prev" | "forrige" | "last"
+            | "senaste" | "rullande" | "rolling" | "siste" | "past" => {
                 if twelve(next) {
                     self.span = Some(Span::Months(12));
                 } else if next.starts_with("år") || next == "året" || next == "year" || next == "yr" {
@@ -310,11 +318,15 @@ impl Unit {
                 ("teur", _) => money(Some(1e3), Some("EUR")),
                 ("€", _) => money(scale_of(near(Some(at + 1))), Some("EUR")),
                 ("$", _) => money(scale_of(near(Some(at + 1))), Some("USD")),
-                ("thousands" | "tusental" | "millions" | "miljoner" | "000s", _) => money(scale_of(word), None),
-                ("%" | "procent" | "percent", _) => other = Some(Measure::Percent),
-                ("st" | "antal" | "number" | "fte" | "ton" | "tonnes" | "tco2e" | "mwh" | "kwh" | "gwh" | "tim", _) => {
-                    other = Some(Measure::Other)
+                ("thousands" | "tusental" | "millions" | "miljoner" | "000s", _) => {
+                    money(scale_of(word), None)
                 }
+                ("%" | "procent" | "percent", _) => other = Some(Measure::Percent),
+                (
+                    "st" | "antal" | "number" | "fte" | "ton" | "tonnes" | "tco2e" | "mwh" | "kwh" | "gwh"
+                    | "tim",
+                    _,
+                ) => other = Some(Measure::Other),
                 _ => {}
             }
         }
@@ -327,7 +339,23 @@ impl Unit {
         let known = |t: &Token| {
             let small = Self::read(std::slice::from_ref(t));
             small != Self::default()
-                || matches!(t.text.as_str(), "belopp" | "amounts" | "amount" | "i" | "in" | "k" | "m" | "t" | "mn" | "mln" | "000" | "million" | "thousand" | "tusen")
+                || matches!(
+                    t.text.as_str(),
+                    "belopp"
+                        | "amounts"
+                        | "amount"
+                        | "i"
+                        | "in"
+                        | "k"
+                        | "m"
+                        | "t"
+                        | "mn"
+                        | "mln"
+                        | "000"
+                        | "million"
+                        | "thousand"
+                        | "tusen"
+                )
         };
         Self::of(text) != Self::default() && tokens(text).iter().all(known)
     }
@@ -399,8 +427,21 @@ mod tests {
     #[test]
     fn dates_in_many_forms() {
         for text in [
-            "nov-26", "Nov 2026", "2026-11", "2611", "202611", "2026-11-30", "30/11/2026", "11/30 2026", "30 nov 2026",
-            "Nov 30, 2026", "November 2026", "nov26", "30.11.2026", "26-11", "20261130",
+            "nov-26",
+            "Nov 2026",
+            "2026-11",
+            "2611",
+            "202611",
+            "2026-11-30",
+            "30/11/2026",
+            "11/30 2026",
+            "30 nov 2026",
+            "Nov 30, 2026",
+            "November 2026",
+            "nov26",
+            "30.11.2026",
+            "26-11",
+            "20261130",
         ] {
             assert_eq!(when(text), (Some(2026), Some(11), None), "{text}");
         }

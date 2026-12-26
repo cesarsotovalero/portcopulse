@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 
+use crate::metrics::Metric;
 use crate::month::Month;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -61,8 +62,11 @@ pub struct Company {
 #[serde(deny_unknown_fields)]
 pub struct Bought {
     pub month: Month,
-    /// EBITDA of the twelve months before.
-    pub ebitda: f64,
+    /// The number that the price was a multiple of. A company without a profit is often priced on its sales.
+    #[serde(default = "adjusted_ebitda")]
+    pub on: String,
+    /// That number for the twelve months before.
+    pub amount: f64,
     pub multiple: f64,
     pub net_debt: f64,
     /// The peers on that day.
@@ -78,6 +82,10 @@ pub struct Covenant {
     /// The loan agreement allows to add one-off costs back.
     #[serde(default)]
     pub one_offs_added_back: bool,
+}
+
+fn adjusted_ebitda() -> String {
+    "adjusted_ebitda".into()
 }
 
 fn one() -> i32 {
@@ -100,9 +108,14 @@ impl Fund {
         for company in &fund.companies {
             let name = &company.name;
             ensure!((1..=12).contains(&company.year_starts), "{name}: “year_starts” is a month from 1 to 12");
-            ensure!(company.owned > 0.0 && company.owned <= 1.0, "{name}: “owned” is a part of 1, such as 0.72");
-            let peers = company.bought.as_ref().map_or(1.0, |b| b.peers);
-            ensure!(peers > 0.0, "{name}: the multiple of the peers has to be more than zero");
+            ensure!(
+                company.owned > 0.0 && company.owned <= 1.0,
+                "{name}: “owned” is a part of 1, such as 0.72"
+            );
+            if let Some(bought) = &company.bought {
+                ensure!(bought.peers > 0.0, "{name}: the multiple of the peers has to be more than zero");
+                ensure!(Metric::find(&bought.on).is_some(), "{name}: there is no number “{}”", bought.on);
+            }
             ensure!(
                 company.currency == fund.currency || fund.rates.contains_key(&company.currency),
                 "{name}: there are no rates for {}",
@@ -126,7 +139,10 @@ mod tests {
     fn mistakes_in_the_file_are_named() {
         let company = "[[company]]\nname = \"A\"\nfolder = \"a\"\ncurrency = \"NOK\"\n";
         let head = "name = \"F\"\ncurrency = \"SEK\"\n";
-        assert_eq!(Fund::read(&format!("{head}{company}")).unwrap_err().to_string(), "A: there are no rates for NOK");
+        assert_eq!(
+            Fund::read(&format!("{head}{company}")).unwrap_err().to_string(),
+            "A: there are no rates for NOK"
+        );
         let fund = Fund::read(&format!("{head}rates.NOK.\"2026-09\" = 0.95\n{company}")).unwrap();
         assert_eq!(fund.rate("NOK", Month::new(2026, 11)), Some(0.95));
         assert!(Fund::read(&format!("{head}owner = 1\n{company}")).is_err());

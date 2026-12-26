@@ -57,10 +57,13 @@ pub fn read(file: &str, sheets: &[Sheet], setting: Setting) -> Option<Reading> {
     let mut lines = Vec::new();
     let mut tables = 0;
     // The unit is often written once, on the first sheet or at the top of each.
-    let unit = sheets.iter().filter(|s| !s.hidden).map(|s| top_unit(s)).fold(Unit::default(), Unit::or);
+    let unit = sheets.iter().filter(|s| !s.hidden).map(top_unit).fold(Unit::default(), Unit::or);
     for (at, sheet) in sheets.iter().enumerate().filter(|(_, sheet)| !sheet.hidden) {
         if sheet.paper.is_some() {
-            lines.append(&mut Page { sheet: at, rows: &sheet.rows, months: Months::of(month, setting.first) }.lines(&mut tables));
+            lines.append(
+                &mut Page { sheet: at, rows: &sheet.rows, months: Months::of(month, setting.first) }
+                    .lines(&mut tables),
+            );
             continue;
         }
         let turned = if months_go_down(sheet) { Some(turn(sheet)) } else { None };
@@ -84,27 +87,34 @@ fn month_of(sheets: &[Sheet]) -> Option<Month> {
     let shown = || sheets.iter().filter(|s| !s.hidden);
     let titles = shown().flat_map(|s| s.rows.iter().take(6)).filter(|row| !row.cells.iter().any(ordinary));
     let titled = titles.filter(|row| row.cells.len() <= 2).flat_map(|row| &row.cells);
-    titled.filter(|cell| !Heading::read(&cell.text).ignored).find_map(|cell| Heading::read(&cell.text).named_month()).or_else(|| {
-        // A row of months, of which only those until the report have numbers under them.
-        shown()
-            .flat_map(|sheet| {
-                sheet.rows.iter().enumerate().flat_map(move |(at, row)| {
-                    row.cells.iter().filter_map(move |head| {
-                        let heading = Heading::read(&head.text);
-                        let below = sheet.rows[at + 1..].iter().take(3);
-                        let filled = below.flat_map(|r| &r.cells).any(|c| ordinary(c) && overlap(c, head));
-                        let actual = matches!(heading.scenario, None | Some(Scenario::Actual));
-                        (filled && actual && !heading.ignored).then(|| heading.named_month())?
+    titled
+        .filter(|cell| !Heading::read(&cell.text).ignored)
+        .find_map(|cell| Heading::read(&cell.text).named_month())
+        .or_else(|| {
+            // A row of months, of which only those until the report have numbers under them.
+            shown()
+                .flat_map(|sheet| {
+                    sheet.rows.iter().enumerate().flat_map(move |(at, row)| {
+                        row.cells.iter().filter_map(move |head| {
+                            let heading = Heading::read(&head.text);
+                            let below = sheet.rows[at + 1..].iter().take(3);
+                            let filled =
+                                below.flat_map(|r| &r.cells).any(|c| ordinary(c) && overlap(c, head));
+                            let actual = matches!(heading.scenario, None | Some(Scenario::Actual));
+                            (filled && actual && !heading.ignored).then(|| heading.named_month())?
+                        })
                     })
                 })
-            })
-            .max()
-    })
+                .max()
+        })
 }
 
 /// A number that is no year and no month in a heading.
 fn ordinary(cell: &Cell) -> bool {
-    cell.number.is_some() && !(cell.text.len() >= 4 && cell.text.bytes().all(|b| b.is_ascii_digit()) && Heading::read(&cell.text).says_when())
+    cell.number.is_some()
+        && !(cell.text.len() >= 4
+            && cell.text.bytes().all(|b| b.is_ascii_digit())
+            && Heading::read(&cell.text).says_when())
 }
 
 fn overlap(one: &Cell, other: &Cell) -> bool {
@@ -113,7 +123,12 @@ fn overlap(one: &Cell, other: &Cell) -> bool {
 
 /// The unit in the first rows of a sheet, such as "Belopp i tkr".
 fn top_unit(sheet: &Sheet) -> Unit {
-    let cells = sheet.rows.iter().take(8).flat_map(|row| &row.cells).filter(|c| c.number.is_none() && c.text.len() < 80);
+    let cells = sheet
+        .rows
+        .iter()
+        .take(8)
+        .flat_map(|row| &row.cells)
+        .filter(|c| c.number.is_none() && c.text.len() < 80);
     cells.map(|c| money(&c.text)).fold(money(&sheet.name), Unit::or)
 }
 
@@ -124,7 +139,8 @@ fn money(text: &str) -> Unit {
 /// Some reports have a row for each month, and a column for each number.
 fn months_go_down(sheet: &Sheet) -> bool {
     let first: Vec<&Cell> = sheet.rows.iter().filter_map(|row| row.cells.first()).collect();
-    let months = first.iter().filter(|c| c.left == first[0].left && Heading::read(&c.text).month.is_some()).count();
+    let months =
+        first.iter().filter(|c| c.left == first[0].left && Heading::read(&c.text).month.is_some()).count();
     sheet.paper.is_none() && months >= 3 && 2 * months > first.len()
 }
 
@@ -145,7 +161,11 @@ type Part<'a> = (String, Unit, Vec<&'a Cell>);
 /// "SEK 2.2bn distribution" is a sentence, and "Sales, SEK m" has a unit.
 fn unit_in(label: &str) -> Unit {
     let unit = Unit::of(label);
-    if label.contains(['(', ',', '%']) || unit.measure != Some(Measure::Money) { unit } else { Unit::default() }
+    if label.contains(['(', ',', '%']) || unit.measure != Some(Measure::Money) {
+        unit
+    } else {
+        Unit::default()
+    }
 }
 
 /// Goes through the rows of a sheet from the top, and remembers the headings.
@@ -181,7 +201,9 @@ impl<'a> Walk<'a> {
                 continue;
             }
             let label_end = self.first_number_after(at);
-            let heading = |c: &Cell| c.right > label_end && (Heading::read(&c.text).says_when() || Unit::alone(&c.text));
+            let heading = |c: &Cell| {
+                c.right > label_end && (Heading::read(&c.text).says_when() || Unit::alone(&c.text))
+            };
             if row.cells.iter().any(heading) {
                 if !fresh {
                     self.heads.clear();
@@ -203,7 +225,10 @@ impl<'a> Walk<'a> {
     /// "Employees 2030 2025" has numbers that look like years, but it stands in the middle of a table.
     fn years_as_numbers(&self, row: &Row) -> bool {
         let label = row.cells.first().is_some_and(|c| {
-            has_letters(&c.text) && c.number.is_none() && !Heading::read(&c.text).says_when() && !Unit::alone(&c.text)
+            has_letters(&c.text)
+                && c.number.is_none()
+                && !Heading::read(&c.text).says_when()
+                && !Unit::alone(&c.text)
         });
         !self.heads.is_empty() && label && row.cells.iter().any(|c| c.number.is_some())
     }
@@ -211,7 +236,10 @@ impl<'a> Walk<'a> {
     /// Where the first number stands in the next row with numbers. Everything left of it are labels.
     fn first_number_after(&self, at: usize) -> f32 {
         let rows = self.rows[at + 1..].iter().take(12);
-        rows.filter_map(|row| row.cells.iter().find(|c| ordinary(c))).map(|c| c.left).next().unwrap_or(f32::MAX)
+        rows.filter_map(|row| row.cells.iter().find(|c| ordinary(c)))
+            .map(|c| c.left)
+            .next()
+            .unwrap_or(f32::MAX)
     }
 
     /// The text of the headings above a number, from the top.
@@ -286,7 +314,9 @@ impl<'a> Page<'a> {
                 let mut heads = None;
                 for cell in numbers.iter().filter(|c| !c.percent) {
                     let Some((head, text)) = self.heads_above(at, cell) else { continue };
-                    if let (Some(column), Some(shown)) = (self.months.column(Heading::read(&text), Heading::default()), cell.number) {
+                    if let (Some(column), Some(shown)) =
+                        (self.months.column(Heading::read(&text), Heading::default()), cell.number)
+                    {
                         amounts.push(Amount { column, shown, row: row.place, left: cell.left });
                         heads.get_or_insert(head);
                     }
@@ -340,14 +370,16 @@ impl<'a> Page<'a> {
         let place = self.rows[at].place;
         let label = |row: &'a Row| {
             let label = row.cells.iter().rev().find(|c| c.right < number.left && has_letters(&c.text))?;
-            let own_numbers = row.cells.iter().any(|c| ordinary(c) && c.left > label.left && c.left < number.right);
+            let own_numbers =
+                row.cells.iter().any(|c| ordinary(c) && c.left > label.left && c.left < number.right);
             (!own_numbers && number.left - label.right < 180.0).then_some(label)
         };
         let near = |row: &&Row| (row.place - place).abs() < 12.0;
         let above = self.rows[..at].iter().rev().take_while(near).find_map(label);
         let below = self.rows[at + 1..].iter().take_while(near).find_map(label);
         let below = below.filter(|b| above.is_none_or(|a| (a.left - b.left).abs() < 12.0));
-        let text = [above, below].into_iter().flatten().map(|c| c.text.as_str()).collect::<Vec<_>>().join(" ");
+        let text =
+            [above, below].into_iter().flatten().map(|c| c.text.as_str()).collect::<Vec<_>>().join(" ");
         Some((text, above.or(below)?.left))
     }
 
@@ -369,8 +401,12 @@ impl<'a> Page<'a> {
             if !near && year {
                 break;
             }
-            let nearest = || headings(row).min_by(|a, b| away(a).total_cmp(&away(b))).filter(|c| away(c) < 90.0);
-            let Some(found) = headings(row).find(over).or_else(|| if enough { None } else { nearest() }) else { continue };
+            let nearest =
+                || headings(row).min_by(|a, b| away(a).total_cmp(&away(b))).filter(|c| away(c) < 90.0);
+            let Some(found) = headings(row).find(over).or_else(|| if enough { None } else { nearest() })
+            else {
+                continue;
+            };
             if near {
                 place = self.rows[row].place;
                 texts.insert(0, &found.text);
@@ -384,8 +420,13 @@ impl<'a> Page<'a> {
 
     /// The words before the headings, such as "Balance sheet items, EUR m".
     fn caption(&self, head: usize, left: f32) -> String {
-        let from = (0..head).rev().take_while(|&row| self.rows[head].place - self.rows[row].place < 14.0).last().unwrap_or(head);
-        let cells = (from..=head).filter_map(|row| self.rows[row].cells.iter().find(|c| (c.left - left).abs() < 12.0));
+        let from = (0..head)
+            .rev()
+            .take_while(|&row| self.rows[head].place - self.rows[row].place < 14.0)
+            .last()
+            .unwrap_or(head);
+        let cells = (from..=head)
+            .filter_map(|row| self.rows[row].cells.iter().find(|c| (c.left - left).abs() < 12.0));
         cells.map(|c| c.text.as_str()).collect::<Vec<_>>().join(" ")
     }
 }

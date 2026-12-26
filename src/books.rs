@@ -30,7 +30,14 @@ impl Pack {
         let sheets = grid::read(data).with_context(|| format!("{file} can't be read"))?;
         let reading = table::read(file, &sheets, setting)
             .with_context(|| format!("{file} has no month in its name or its titles"))?;
-        Ok(Self { file: file.into(), month: reading.month, sheets, lines: reading.lines, found: vec![], link: None })
+        Ok(Self {
+            file: file.into(),
+            month: reading.month,
+            sheets,
+            lines: reading.lines,
+            found: vec![],
+            link: None,
+        })
     }
 }
 
@@ -107,7 +114,13 @@ impl Books {
     }
 
     /// A number for the months from `start` to `end`, or on the last day of `end`, as it was known in `until`.
-    pub fn get(&self, metric: Metric, scenario: Scenario, months: (Month, Month), until: Month) -> Option<Value> {
+    pub fn get(
+        &self,
+        metric: Metric,
+        scenario: Scenario,
+        months: (Month, Month),
+        until: Month,
+    ) -> Option<Value> {
         self.find(metric, scenario, months, until, &mut vec![])
     }
 
@@ -159,13 +172,20 @@ impl Books {
 
     /// No report says anything about this number in these months.
     fn silent(&self, metric: Metric, scenario: Scenario, (start, end): (Month, Month), until: Month) -> bool {
-        let inside = |f: &Fact| f.column.scenario == scenario && f.column.start <= end && f.column.end >= start;
+        let inside =
+            |f: &Fact| f.column.scenario == scenario && f.column.start <= end && f.column.end >= start;
         !self.known(metric, until).any(|(_, f)| inside(f))
     }
 
     /// Each report has numbers for some spans of months. The fewest spans that lead from the start to the end are
     /// added up. A span can also be taken away: November is the year until November less the year until October.
-    fn path(&self, metric: Metric, scenario: Scenario, (start, end): (Month, Month), until: Month) -> Option<Value> {
+    fn path(
+        &self,
+        metric: Metric,
+        scenario: Scenario,
+        (start, end): (Month, Month),
+        until: Month,
+    ) -> Option<Value> {
         let mut spans: BTreeMap<(Month, Month), usize> = BTreeMap::new();
         for (at, fact) in self.known(metric, until).filter(|(_, f)| f.column.scenario == scenario) {
             spans.entry((fact.column.start, fact.column.end.plus(1))).or_insert(at);
@@ -236,7 +256,8 @@ impl Books {
             rounding += fact.rounding;
             at = at.plus(1);
         }
-        (left.abs() > rounding && left.abs() > 0.002 * self.facts[to_date].amount.abs()).then_some((left, to_date))
+        (left.abs() > rounding && left.abs() > 0.002 * self.facts[to_date].amount.abs())
+            .then_some((left, to_date))
     }
 }
 
@@ -267,7 +288,14 @@ mod tests {
             amounts: amounts.iter().enumerate().map(amount).collect(),
         };
         let lines = lines.iter().map(line).collect();
-        Pack { file: format!("{month}.xlsx"), month: m(month), sheets: vec![], lines, found: vec![], link: None }
+        Pack {
+            file: format!("{month}.xlsx"),
+            month: m(month),
+            sheets: vec![],
+            lines,
+            found: vec![],
+            link: None,
+        }
     }
 
     fn books(packs: Vec<Pack>) -> Books {
@@ -298,7 +326,12 @@ mod tests {
         let with = |amount: f64| [(month[0].0, month[0].1, amount)];
         let books = books(vec![pack(
             "2026-11",
-            &[("Sales", &with(500.0)), ("Depreciation", &with(20.0)), ("EBIT", &with(45.0)), ("Net debt", &with(300.0))],
+            &[
+                ("Sales", &with(500.0)),
+                ("Depreciation", &with(20.0)),
+                ("EBIT", &with(45.0)),
+                ("Net debt", &with(300.0)),
+            ],
         )]);
         assert_eq!(actual(&books, "ebitda", "2026-11", "2026-11"), Some(65.0));
         assert_eq!(actual(&books, "adjusted_ebitda", "2026-11", "2026-11"), Some(65.0));
@@ -327,7 +360,10 @@ mod tests {
                 pack(&month, &[("EBITDA", &[(&month, &month, 100.0)])])
             })
             .collect();
-        packs.push(pack("2026-11", &[("EBITDA", &[("2026-11", "2026-11", 100.0), ("2026-01", "2026-11", 1060.0)])]));
+        packs.push(pack(
+            "2026-11",
+            &[("EBITDA", &[("2026-11", "2026-11", 100.0), ("2026-01", "2026-11", 1060.0)])],
+        ));
         let books = books(packs);
         assert_eq!(books.booked_on_earlier_months(Metric::of("ebitda"), m("2026-11")).unwrap().0, -40.0);
     }

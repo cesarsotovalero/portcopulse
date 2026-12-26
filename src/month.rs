@@ -30,6 +30,25 @@ impl Month {
         Self(self.0 + months)
     }
 
+    /// "November 2026"
+    pub fn name(self) -> String {
+        const NAMES: [&str; 12] = [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ];
+        format!("{} {}", NAMES[self.number() as usize - 1], self.year())
+    }
+
     /// The first month of the financial year that this month is in.
     pub fn year_start(self, first: i32) -> Self {
         self.plus(-(self.number() - first).rem_euclid(12))
@@ -90,7 +109,7 @@ pub fn month_named(word: &str) -> Option<i32> {
     }
     // "mar" is March, and "sept" is as good as "sep".
     let fits = |name: &&str| *name == word || (len <= 4 && name.starts_with(word));
-    NAMES.iter().position(|names| names.iter().any(|n| fits(&n))).map(|at| at as i32 + 1)
+    NAMES.iter().position(|names| names.iter().any(|n| fits(n))).map(|at| at as i32 + 1)
 }
 
 #[cfg(test)]

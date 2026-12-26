@@ -73,7 +73,9 @@ pub fn matches(lines: &[Line], memory: &Memory) -> Vec<Match> {
         balance_sheet(lines, table, &mut found);
         percentages(lines, table, &mut found);
         let rows: Vec<&Line> = table.iter().map(|&at| &lines[at]).collect();
-        let skip = |at: usize| found[table[at]].how == How::Unused && found[table[at]].why.is_none() && no_sum(rows[at]);
+        let skip = |at: usize| {
+            found[table[at]].how == How::Unused && found[table[at]].why.is_none() && no_sum(rows[at])
+        };
         for (at, parts) in sums::find(&rows, skip).into_iter().enumerate() {
             found[table[at]].parts = parts.into_iter().map(|(part, sign)| (table[part], sign)).collect();
         }
@@ -126,13 +128,35 @@ fn balance_sheet(lines: &[Line], table: &[usize], found: &mut [Match]) {
     let mut result_above = false;
     for (place, &at) in table.iter().enumerate() {
         let label = &found[at].label;
-        let moves = says(label, &["avskr", "nedskr", "deprec", "amorti", "invest", "förvärv", "acqui", "purchase", "förändr", "change", "ökning", "minskning", "increase", "decrease"]);
+        let moves = says(
+            label,
+            &[
+                "avskr",
+                "nedskr",
+                "deprec",
+                "amorti",
+                "invest",
+                "förvärv",
+                "acqui",
+                "purchase",
+                "förändr",
+                "change",
+                "ökning",
+                "minskning",
+                "increase",
+                "decrease",
+            ],
+        );
         let holds = says(label, &["tillgång", "skulder", "eget kapital", "assets", "liabilities", "equity"]);
         let title = lines[at].section.to_lowercase();
-        let flow = found[at].metric.is_some_and(|m| ["sales", "ebitda", "ebit", "operating_cash_flow", "personnel"].contains(&&*m.get().key));
+        let flow = found[at].metric.is_some_and(|m| {
+            ["sales", "ebitda", "ebit", "operating_cash_flow", "personnel"].contains(&&*m.get().key)
+        });
         if flow || says(&title, &["kassaflöde", "cash flow", "resultaträkning", "income statement"]) {
             now = false;
-        } else if holds && !moves || says(&title, &["balans", "balance", "tillgångar", "skulder", "assets", "liabilities"]) {
+        } else if holds && !moves
+            || says(&title, &["balans", "balance", "tillgångar", "skulder", "assets", "liabilities"])
+        {
             if !now && !result_above {
                 inside[..place].fill(true);
             }
@@ -153,11 +177,16 @@ fn balance_sheet(lines: &[Line], table: &[usize], found: &mut [Match]) {
 /// "Gross margin 45.2" in a table of thousands is a percentage, also without the sign.
 fn percentages(lines: &[Line], table: &[usize], found: &mut [Match]) {
     let largest = |at: usize| lines[at].amounts.iter().map(|a| a.shown.abs()).fold(0.0, f64::max);
-    let sales = table.iter().filter(|&&at| found[at].metric == Some(Metric::of("sales"))).map(|&at| largest(at)).fold(0.0, f64::max);
+    let sales = table
+        .iter()
+        .filter(|&&at| found[at].metric == Some(Metric::of("sales")))
+        .map(|&at| largest(at))
+        .fold(0.0, f64::max);
     for &at in table {
         let margin = found[at].label.contains("margin");
         if margin && found[at].how != How::Memory && largest(at) <= 100.0 && largest(at) < 0.9 * sales {
-            (found[at].metric, found[at].how, found[at].why, found[at].guess) = (None, How::Unused, None, None);
+            (found[at].metric, found[at].how, found[at].why, found[at].guess) =
+                (None, How::Unused, None, None);
         }
     }
 }
@@ -193,7 +222,9 @@ fn by_sums(lines: &[Line], table: &[usize], found: &mut [Match]) {
     };
     for &at in table {
         let parts = parts_of(at, found);
-        let Some(metric) = found[at].metric.or(found[at].guess).filter(|_| !parts.is_empty()) else { continue };
+        let Some(metric) = found[at].metric.or(found[at].guess).filter(|_| !parts.is_empty()) else {
+            continue;
+        };
         let leaf = metric.parts().next().is_none();
         let mut inside = HashMap::new();
         let mut complete = true;
@@ -239,8 +270,20 @@ fn by_sums(lines: &[Line], table: &[usize], found: &mut [Match]) {
             }
             let up = direction(part, sign) > 0.0;
             let by_place = match key {
-                "gross_profit" => if up { "sales" } else { "direct_costs" },
-                "ebitda" | "adjusted_ebitda" | "ebit" => if up { "other_income" } else { "other_costs" },
+                "gross_profit" => {
+                    if up {
+                        "sales"
+                    } else {
+                        "direct_costs"
+                    }
+                }
+                "ebitda" | "adjusted_ebitda" | "ebit" => {
+                    if up {
+                        "other_income"
+                    } else {
+                        "other_costs"
+                    }
+                }
                 _ => continue,
             };
             let fits = m.guess.is_some_and(|g| match key {
@@ -259,11 +302,20 @@ fn by_sums(lines: &[Line], table: &[usize], found: &mut [Match]) {
     // A result after personnel costs and before depreciation is EBITDA, whatever it is called.
     let has = |key: &str| table.iter().any(|&at| found[at].metric == Some(of(key)));
     let depreciation = |m: &Match| m.guess == Some(of("depreciation"));
-    if has("personnel") && !has("depreciation") && !table.iter().any(|&at| depreciation(&found[at])) && !has("ebitda") && !has("adjusted_ebitda") {
+    if has("personnel")
+        && !has("depreciation")
+        && !table.iter().any(|&at| depreciation(&found[at]))
+        && !has("ebitda")
+        && !has("adjusted_ebitda")
+    {
         for &at in table {
-            if found[at].metric == Some(of("ebit")) && found[at].how != How::Memory && lines[at].amounts.len() > 1 {
+            if found[at].metric == Some(of("ebit"))
+                && found[at].how != How::Memory
+                && lines[at].amounts.len() > 1
+            {
                 let m = &mut found[at];
-                (m.metric, m.how, m.why, m.guess) = (None, How::Open, Some(Why::NoDepreciation), Some(of("ebitda")));
+                (m.metric, m.how, m.why, m.guess) =
+                    (None, How::Open, Some(Why::NoDepreciation), Some(of("ebitda")));
             }
         }
     }
@@ -289,7 +341,9 @@ fn counted(table: &[usize], found: &mut [Match]) {
         let Some(metric) = found[at].metric.filter(|_| found[at].counted) else { continue };
         // Long and short loans are both debt.
         let split = metric == Metric::of("debt") || metric == Metric::of("inventory");
-        let result = metric.parts().next().is_some() || !metric.adds_up() || metric == Metric::of("operating_cash_flow");
+        let result = metric.parts().next().is_some()
+            || !metric.adds_up()
+            || metric == Metric::of("operating_cash_flow");
         if result && !seen.insert((metric, if split { found[at].label.clone() } else { String::new() })) {
             found[at].counted = false;
         }
@@ -297,7 +351,9 @@ fn counted(table: &[usize], found: &mut [Match]) {
 }
 
 fn costs_have_a_minus(lines: &[Line], table: &[usize], found: &[Match]) -> bool {
-    let costs = table.iter().filter(|&&at| found[at].metric.is_some_and(|m| m.get().cost && m != Metric::of("one_off")));
+    let costs = table
+        .iter()
+        .filter(|&&at| found[at].metric.is_some_and(|m| m.get().cost && m != Metric::of("one_off")));
     costs.flat_map(|&at| &lines[at].amounts).map(|a| a.shown).sum::<f64>() < 0.0
 }
 
@@ -332,7 +388,9 @@ pub fn facts(lines: &[Line], found: &[Match]) -> BTreeMap<(Metric, Column), Vec<
         places.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         places.dedup();
         for (_, table) in places {
-            for (at, line) in lines.iter().enumerate().filter(|(at, l)| l.table == table && found[*at].counted) {
+            for (at, line) in
+                lines.iter().enumerate().filter(|(at, l)| l.table == table && found[*at].counted)
+            {
                 if found[at].metric != Some(metric) {
                     continue;
                 }
@@ -376,7 +434,10 @@ mod tests {
         let lines = table(&PACK);
         let found = matches(&lines, &Memory::new());
         let key = |at: usize| found[at].metric.map(|m| m.get().key.as_str());
-        assert_eq!([key(0), key(2), key(3), key(4)], [Some("sales"), Some("sales"), Some("direct_costs"), Some("gross_profit")]);
+        assert_eq!(
+            [key(0), key(2), key(3), key(4)],
+            [Some("sales"), Some("sales"), Some("direct_costs"), Some("gross_profit")]
+        );
         assert!(!found[0].counted && found[2].counted, "a sum and its parts are not counted twice");
         // The words are only close, but the sum agrees.
         assert_eq!((key(5), found[5].how), (Some("personnel"), How::Sums));
@@ -411,7 +472,11 @@ mod tests {
     #[test]
     fn an_ebit_without_depreciation_is_asked_about() {
         let found = keys(
-            &[("Omsättning", &[1000.0, 1100.0]), ("Personalkostnader", &[700.0, 720.0]), ("Rörelseresultat", &[300.0, 380.0])],
+            &[
+                ("Omsättning", &[1000.0, 1100.0]),
+                ("Personalkostnader", &[700.0, 720.0]),
+                ("Rörelseresultat", &[300.0, 380.0]),
+            ],
             &Memory::new(),
         );
         assert_eq!(found[2], ("-".into(), How::Open));

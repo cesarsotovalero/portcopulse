@@ -78,7 +78,12 @@ pub fn read(data: &[u8]) -> Result<Vec<Sheet>> {
         interpret_page(page, &mut context, &mut letters);
         let mut rows = rows(letters.0);
         numbers(&mut rows);
-        sheets.push(Sheet { name: (number + 1).to_string(), hidden: false, paper: Some((width, height)), rows });
+        sheets.push(Sheet {
+            name: (number + 1).to_string(),
+            hidden: false,
+            paper: Some((width, height)),
+            rows,
+        });
     }
     Ok(sheets)
 }
@@ -89,7 +94,9 @@ fn rows(mut letters: Vec<Letter>) -> Vec<Row> {
     let mut lines: Vec<Vec<Letter>> = Vec::new();
     for letter in letters {
         match lines.last_mut() {
-            Some(line) if letter.y - line[line.len() - 1].y < 0.35 * letter.size.max(4.0) => line.push(letter),
+            Some(line) if letter.y - line[line.len() - 1].y < 0.35 * letter.size.max(4.0) => {
+                line.push(letter)
+            }
             _ => lines.push(vec![letter]),
         }
     }
@@ -113,13 +120,21 @@ fn row(mut line: Vec<Letter>) -> Row {
         match cells.last_mut() {
             Some(cell) if letter.left - cell.right < 0.6 * letter.size => {
                 // Files often leave out the space itself.
-                if gap && letter.left - cell.right > 0.05 * letter.size || letter.left - cell.right > 0.18 * letter.size {
+                if gap && letter.left - cell.right > 0.05 * letter.size
+                    || letter.left - cell.right > 0.18 * letter.size
+                {
                     cell.text.push(' ');
                 }
                 cell.text += &text;
                 cell.right = letter.right;
             }
-            _ => cells.push(Cell { left: letter.left, right: letter.right, text, number: None, percent: false }),
+            _ => cells.push(Cell {
+                left: letter.left,
+                right: letter.right,
+                text,
+                number: None,
+                percent: false,
+            }),
         }
         gap = false;
     }

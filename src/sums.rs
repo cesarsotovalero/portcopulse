@@ -100,7 +100,9 @@ fn signs(sum: &BTreeMap<Column, f64>, parts: &[&BTreeMap<Column, f64>], step: f6
             return None;
         }
         let pattern = |bits: u32| {
-            std::iter::once(1.0).chain((0..others).map(|at| if bits >> at & 1 == 1 { -1.0 } else { 1.0 })).collect::<Vec<f64>>()
+            std::iter::once(1.0)
+                .chain((0..others).map(|at| if bits >> at & 1 == 1 { -1.0 } else { 1.0 }))
+                .collect::<Vec<f64>>()
         };
         (0..tries).map(pattern).find(|signs| fits(signs))
     })

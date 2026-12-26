@@ -21,7 +21,7 @@ export function Grid({ company, pack, sheet, marked, main }: { company: number; 
     if (!area || !cell) return
     const [outer, inner] = [area.getBoundingClientRect(), cell.getBoundingClientRect()]
     // To the side only as far as needed, so that the label stays in sight.
-    area.scrollLeft = Math.max(0, area.scrollLeft + inner.right - outer.right + 60)
+    area.scrollLeft = Math.max(0, area.scrollLeft + inner.right - outer.right + 8)
     area.scrollTop += inner.top - outer.top - outer.height / 2
   }, [place, pack, sheet])
   if (!found) return null

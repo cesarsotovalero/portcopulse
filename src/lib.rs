@@ -1,5 +1,7 @@
 //! Reads the monthly reports of the companies of a fund, and shows what changed and why.
 
+pub mod books;
+pub mod fund;
 pub mod grid;
 pub mod map;
 pub mod metrics;

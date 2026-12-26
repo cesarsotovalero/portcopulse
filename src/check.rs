@@ -34,7 +34,9 @@ pub struct Report {
 }
 
 pub fn reports() -> Vec<Report> {
-    toml::from_str::<Reports>(include_str!("../data/reports.toml")).expect("the list of reports is valid").report
+    toml::from_str::<Reports>(include_str!("../data/reports.toml"))
+        .expect("the list of reports is valid")
+        .report
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
@@ -81,8 +83,9 @@ pub const MESSES: [(&str, &str); 17] = [
 
 fn typo(label: &str, dice: &mut Dice) -> String {
     let mut letters: Vec<char> = label.chars().collect();
-    let places: Vec<usize> =
-        (1..letters.len().saturating_sub(2)).filter(|&i| letters[i - 1..i + 3].iter().all(|c| c.is_lowercase())).collect();
+    let places: Vec<usize> = (1..letters.len().saturating_sub(2))
+        .filter(|&i| letters[i - 1..i + 3].iter().all(|c| c.is_lowercase()))
+        .collect();
     if places.is_empty() || !dice.chance(0.33) {
         return label.into();
     }
@@ -129,7 +132,8 @@ fn random(mess: &str, kept_aside: bool, dice: &mut Dice) -> (Layout, Truth) {
     let mut items = |keys: &[(&str, Kind)]| -> Vec<Item> {
         let mut items = Vec::new();
         for (key, what) in keys {
-            let names: Vec<&str> = labels.iter().filter(|(_, m)| m == key).map(|(label, _)| label.as_str()).collect();
+            let names: Vec<&str> =
+                labels.iter().filter(|(_, m)| m == key).map(|(label, _)| label.as_str()).collect();
             // A part of a metric, such as the depreciation of one kind of asset, would not be the whole of it.
             let names: Vec<&str> =
                 names.into_iter().filter(|n| whole(n) && Unit::of(n) == Unit::default()).collect();
@@ -174,7 +178,11 @@ fn random(mess: &str, kept_aside: bool, dice: &mut Dice) -> (Layout, Truth) {
         "no sums" => income.retain(|i| i.what != sum || i.metric == Some(Metric::of("ebitda"))),
         "split" => {
             let kinds: [(&str, [&str; 2], [&str; 2]); 3] = [
-                ("sales", ["Försäljning varor", "Försäljning tjänster"], ["Sales of goods", "Sales of services"]),
+                (
+                    "sales",
+                    ["Försäljning varor", "Försäljning tjänster"],
+                    ["Sales of goods", "Sales of services"],
+                ),
                 ("personnel", ["Löner", "Sociala avgifter"], ["Salaries", "Social security costs"]),
                 ("other_costs", ["Lokalkostnader", "Övriga kostnader"], ["Premises", "Other costs"]),
             ];
@@ -199,7 +207,8 @@ fn random(mess: &str, kept_aside: bool, dice: &mut Dice) -> (Layout, Truth) {
                 ["Pallet pool", "Tooling and wear", "Field crews", "Bonus pot", "Growers"]
             };
             let costs = ["direct_costs", "personnel", "other_costs"].map(Metric::of);
-            let places: Vec<usize> = (0..income.len()).filter(|&i| costs.contains(&income[i].metric.unwrap())).collect();
+            let places: Vec<usize> =
+                (0..income.len()).filter(|&i| costs.contains(&income[i].metric.unwrap())).collect();
             if !places.is_empty() {
                 let place = *dice.one(&places);
                 income[place].label = (*dice.one(&names)).into();
@@ -241,9 +250,19 @@ fn random(mess: &str, kept_aside: bool, dice: &mut Dice) -> (Layout, Truth) {
 /// Some lines have only a part of their metric in the real report.
 fn whole(label: &str) -> bool {
     let label = label.to_lowercase();
-    !["change", "ökning", "varulager,", "short", "long", "kortfrist", "långfrist", "other interest", "övriga ränte"]
-        .iter()
-        .any(|part| label.contains(part))
+    ![
+        "change",
+        "ökning",
+        "varulager,",
+        "short",
+        "long",
+        "kortfrist",
+        "långfrist",
+        "other interest",
+        "övriga ränte",
+    ]
+    .iter()
+    .any(|part| label.contains(part))
         && !(label.contains("ränteintäkter") || label.contains("interest income"))
 }
 
@@ -257,7 +276,9 @@ fn score(layout: &Layout, truth: &Truth, month: Month) -> Result<(Score, Vec<Str
     let mut notes = Vec::new();
     let mut expected: BTreeMap<(Metric, Column), f64> = BTreeMap::new();
     for (sheet, (_, items)) in layout.sheets.iter().enumerate() {
-        for (item, column) in items.iter().flat_map(|item| layout.written(month).into_iter().map(move |c| (item, c))) {
+        for (item, column) in
+            items.iter().flat_map(|item| layout.written(month).into_iter().map(move |c| (item, c)))
+        {
             // Only the first sheet has a budget of its own.
             let budget = layout.shape == Shape::Across && sheet > 0 && column.scenario == Scenario::Budget;
             if budget || !matches!(item.what, Kind::Part | Kind::Sum) {
@@ -269,7 +290,9 @@ fn score(layout: &Layout, truth: &Truth, month: Month) -> Result<(Score, Vec<Str
     }
     let same = |fact: f64, real: f64, rounding: f64| (fact - real).abs() <= rounding + 1e-6 * real.abs();
     for (&(metric, column), &real) in &expected {
-        let fits = |c: Column| c == column || !metric.adds_up() && (c.scenario, c.end) == (column.scenario, column.end);
+        let fits = |c: Column| {
+            c == column || !metric.adds_up() && (c.scenario, c.end) == (column.scenario, column.end)
+        };
         let fact = books.facts.iter().find(|f| f.metric == metric && fits(f.column));
         let open = || pack.found.iter().any(|m| m.how == How::Open && m.guess == Some(metric));
         let any_open = || pack.found.iter().any(|m| m.how == How::Open);
@@ -288,14 +311,18 @@ fn score(layout: &Layout, truth: &Truth, month: Month) -> Result<(Score, Vec<Str
         }
     }
     for fact in books.facts.iter().filter(|f| !expected.contains_key(&(f.metric, f.column))) {
-        if fact.metric.adds_up() && !same(fact.amount, truth.get(fact.metric, fact.column, month), fact.rounding) {
+        if fact.metric.adds_up()
+            && !same(fact.amount, truth.get(fact.metric, fact.column, month), fact.rounding)
+        {
             score.wrong += 1;
             notes.push(format!("{} {:?}: {} is in no line", fact.metric.get().key, fact.column, fact.amount));
         }
     }
     if !notes.is_empty() {
         let lines = pack.lines.iter().zip(&pack.found);
-        notes.extend(lines.map(|(l, m)| format!("    {} → {:?} {:?}", l.label, m.metric.map(|m| &m.get().key), m.how)));
+        notes.extend(
+            lines.map(|(l, m)| format!("    {} → {:?} {:?}", l.label, m.metric.map(|m| &m.get().key), m.how)),
+        );
     }
     Ok((score, notes))
 }
@@ -335,7 +362,8 @@ pub fn lines(report: &Report, data: &[u8]) -> Result<(Score, Vec<String>)> {
             real => real.copied().flatten(),
         };
         match (real, found.metric) {
-            (None, None) => {} // nothing to find and nothing found
+            (None, None) => {}                      // nothing to find and nothing found
+            (None, Some(_)) if !found.counted => {} // sales of one country, which are in the sum of all sales
             (Some(real), Some(metric)) if real == metric => score.right += 1,
             (Some(real), None) if found.how == How::Open => {
                 score.asked += 1;
@@ -359,7 +387,8 @@ pub fn lines(report: &Report, data: &[u8]) -> Result<(Score, Vec<String>)> {
 
 /// As a table for `docs/test.md`.
 pub fn table(scores: &BTreeMap<&'static str, Score>) -> String {
-    let mut text = String::from("| Mess | Numbers | Right | Asked | Missed | Wrong |\n|---|---:|---:|---:|---:|---:|\n");
+    let mut text =
+        String::from("| Mess | Numbers | Right | Asked | Missed | Wrong |\n|---|---:|---:|---:|---:|---:|\n");
     let mut row = |name: &str, s: Score| {
         let part = |n: usize| format!("{:.1}%", 100.0 * n as f64 / s.all().max(1) as f64);
         let cells = [part(s.right), part(s.asked), part(s.missed), part(s.wrong)].join(" | ");

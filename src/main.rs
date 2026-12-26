@@ -97,7 +97,9 @@ fn read(file: &Path, setting: Setting) -> Result<()> {
 }
 
 fn lines(folder: &Path, details: bool) -> Result<()> {
-    println!("| Report | Kept aside | Lines | Right | Asked | Missed | Wrong |\n|---|---|---:|---:|---:|---:|---:|");
+    println!(
+        "| Report | Kept aside | Lines | Right | Asked | Missed | Wrong |\n|---|---|---:|---:|---:|---:|---:|"
+    );
     for report in check::reports() {
         let name = report.url.rsplit('/').next().expect("an address has a last part");
         let Ok(data) = std::fs::read(folder.join(name)) else {
@@ -106,7 +108,8 @@ fn lines(folder: &Path, details: bool) -> Result<()> {
         };
         let (score, notes) = check::lines(&report, &data)?;
         let aside = if report.kept_aside { "yes" } else { "" };
-        let numbers = [score.right, score.asked, score.missed, score.wrong].map(|n| n.to_string()).join(" | ");
+        let numbers =
+            [score.right, score.asked, score.missed, score.wrong].map(|n| n.to_string()).join(" | ");
         println!("| [{}]({}) | {aside} | {} | {numbers} |", report.company, report.url, score.all());
         if details {
             println!("  {}", notes.join("\n  "));

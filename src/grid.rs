@@ -251,7 +251,14 @@ mod tests {
             place: 1.0,
             cells: texts
                 .iter()
-                .map(|t| Cell { left: 0.0, right: 1.0, text: t.to_string(), number: None, percent: false, scale: 1.0 })
+                .map(|t| Cell {
+                    left: 0.0,
+                    right: 1.0,
+                    text: t.to_string(),
+                    number: None,
+                    percent: false,
+                    scale: 1.0,
+                })
                 .collect(),
         };
         let mut english = [row(&["1,234", "12,500", "17"])];

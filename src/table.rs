@@ -193,7 +193,10 @@ impl<'a> Walk<'a> {
                 for (label, unit, cells) in parts(row) {
                     let amounts = self.amounts(row, &cells);
                     if !amounts.is_empty() {
-                        let shown = Unit { scale: cells.iter().map(|c| c.scale).find(|s| *s > 1.0), ..Unit::default() };
+                        let shown = Unit {
+                            scale: cells.iter().map(|c| c.scale).find(|s| *s > 1.0),
+                            ..Unit::default()
+                        };
                         let unit = unit.or(money(&section)).or(self.unit).or(shown);
                         let section = section.clone();
                         lines.push(Line { sheet: self.sheet, table: *tables, label, section, unit, amounts });
@@ -227,7 +230,10 @@ impl<'a> Walk<'a> {
     /// headings that already say which month it is.
     fn years_as_numbers(&self, row: &Row, fresh: bool) -> bool {
         let label = row.cells.first().is_some_and(|c| {
-            has_letters(&c.text) && c.number.is_none() && !Heading::read(&c.text).says_when() && !Unit::alone(&c.text)
+            has_letters(&c.text)
+                && c.number.is_none()
+                && !Heading::read(&c.text).says_when()
+                && !Unit::alone(&c.text)
         });
         let known = |cell: &Cell| {
             let above = Heading::read(&self.heads_above(cell));

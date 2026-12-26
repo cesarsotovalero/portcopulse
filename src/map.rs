@@ -71,6 +71,7 @@ pub fn matches(lines: &[Line], memory: &Memory) -> Vec<Match> {
     }
     for table in tables.values() {
         balance_sheet(lines, table, &mut found);
+        cash_flow(table, &mut found);
         percentages(lines, table, &mut found);
         let rows: Vec<&Line> = table.iter().map(|&at| &lines[at]).collect();
         let skip = |at: usize| {
@@ -120,50 +121,51 @@ fn by_words(line: &Line, memory: &Memory) -> Match {
     found
 }
 
+const MOVES: [&str; 14] = [
+    "avskr",
+    "nedskr",
+    "deprec",
+    "amorti",
+    "invest",
+    "expend",
+    "förvärv",
+    "acqui",
+    "purchase",
+    "förändr",
+    "change",
+    "ökning",
+    "minskning",
+    "crease",
+];
+const HOLDS: [&str; 6] = ["tillgångar", "skulder", "eget kapital", "assets", "liabilities", "equity"];
+
 /// In a balance sheet "raw materials" are a part of the inventory, and no cost.
 fn balance_sheet(lines: &[Line], table: &[usize], found: &mut [Match]) {
     let says = |text: &str, words: &[&str]| words.iter().any(|word| text.contains(word));
+    let title = |at: usize| lines[at].section.to_lowercase();
+    let titled = |at: usize| says(&title(at), &["balans", "balance"]) || says(&title(at), &HOLDS);
+    let holds = |at: usize| {
+        let label = &found[at].label;
+        let ends = HOLDS.iter().any(|word| label.ends_with(word) || label.starts_with(word));
+        ends && !says(label, &MOVES) && !is_ratio(&lines[at].label, lines[at].unit)
+    };
+    // One such line can be in any table, such as "net debt to equity" among the key figures.
+    let one = table.iter().filter(|&&at| holds(at)).count() < 2;
     let mut inside = vec![false; table.len()];
     let mut now = false;
     let mut result_above = false;
     for (place, &at) in table.iter().enumerate() {
-        let label = &found[at].label;
-        let moves = says(
-            label,
-            &[
-                "avskr",
-                "nedskr",
-                "deprec",
-                "amorti",
-                "invest",
-                "expend",
-                "förvärv",
-                "acqui",
-                "purchase",
-                "förändr",
-                "change",
-                "ökning",
-                "minskning",
-                "increase",
-                "decrease",
-            ],
-        );
-        let holds = says(label, &["tillgång", "skulder", "eget kapital", "assets", "liabilities", "equity"]);
-        let title = lines[at].section.to_lowercase();
-        let flow = found[at].metric.is_some_and(|m| {
-            ["sales", "ebitda", "ebit", "operating_cash_flow", "personnel"].contains(&&*m.get().key)
-        });
-        if flow || says(&title, &["kassaflöde", "cash flow", "resultaträkning", "income statement"]) {
+        let key = found[at].metric.map_or("", |m| m.get().key.as_str());
+        let result = matches!(key, "sales" | "ebitda" | "ebit" | "operating_cash_flow" | "personnel");
+        if result || says(&title(at), &["kassaflöde", "cash flow", "resultaträkning", "income statement"]) {
             now = false;
-        } else if holds && !moves
-            || says(&title, &["balans", "balance", "tillgångar", "skulder", "assets", "liabilities"])
-        {
+        } else if titled(at) || holds(at) && !one {
             if !now && !result_above {
                 inside[..place].fill(true);
             }
             now = true;
         }
-        result_above |= flow;
+        result_above |= result;
         inside[place] = now;
     }
     for (&at, _) in table.iter().zip(inside).filter(|(_, inside)| *inside) {
@@ -171,6 +173,22 @@ fn balance_sheet(lines: &[Line], table: &[usize], found: &mut [Match]) {
         let flow = |metric: Option<Metric>| metric.is_some_and(|m| m.get().kind == Kind::Flow);
         if m.how != How::Memory && (flow(m.metric) || flow(m.guess)) {
             (m.metric, m.guess, m.how, m.why) = (None, None, How::Unused, None);
+        }
+    }
+}
+
+/// In a cash flow statement, "trade receivables" are the change of them. It starts with the profit and with what in it
+/// is no cash.
+fn cash_flow(table: &[usize], found: &mut [Match]) {
+    let no_cash =
+        ["ingår i kassaflöde", "kassaflödespåverkande", "affecting cash", "included in cash", "non-cash"];
+    let mut inside = false;
+    for &at in table {
+        inside |= no_cash.iter().any(|words| found[at].label.contains(words));
+        inside &= found[at].metric != Some(Metric::of("operating_cash_flow"));
+        let key = found[at].metric.map_or("", |m| m.get().key.as_str());
+        if inside && found[at].how == How::Words && matches!(key, "inventory" | "receivables" | "payables") {
+            found[at].metric = Some(Metric::of("working_capital_change"));
         }
     }
 }
@@ -258,6 +276,16 @@ fn by_sums(lines: &[Line], table: &[usize], found: &mut [Match]) {
         let Some(metric) = found[at].metric else { continue };
         let key = metric.get().key.as_str();
         for (part, sign) in parts {
+            // In a cash flow statement, "trade receivables" are the change of them.
+            let level = found[part]
+                .metric
+                .is_some_and(|m| ["inventory", "receivables", "payables"].map(of).contains(&m));
+            if level
+                && matches!(key, "operating_cash_flow" | "working_capital_change")
+                && found[part].how == How::Words
+            {
+                (found[part].metric, found[part].how) = (Some(of("working_capital_change")), How::Sums);
+            }
             if matches!(found[part].how, How::Memory | How::Words) || !found[part].parts.is_empty() {
                 continue;
             }
@@ -367,6 +395,12 @@ fn factors(lines: &[Line], table: &[usize], found: &mut [Match]) {
         let flip = match definition.kind {
             // Investments are money that leaves, also where all other costs have no sign.
             Kind::Flow if definition.key == "capex" => shown < 0.0,
+            // "Interest income" makes the net interest smaller.
+            Kind::Flow if definition.key == "interest" && !minus => {
+                let label = &found[at].label;
+                let income = label.contains("intäkt") || label.contains("income");
+                income && !label.contains("kostnad") && !label.contains("expense")
+            }
             Kind::Flow => definition.cost && minus,
             Kind::Level => matches!(definition.key.as_str(), "debt" | "payables") && shown < 0.0,
             _ => false,

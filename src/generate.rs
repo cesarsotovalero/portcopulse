@@ -94,7 +94,8 @@ impl Truth {
             for at in 0..MONTHS {
                 let month = FIRST.plus(at as i32);
                 let years = at as f64 / 12.0;
-                let mut noise = |size: f64| if scenario == Scenario::Actual { dice.between(-size, size) } else { 0.0 };
+                let mut noise =
+                    |size: f64| if scenario == Scenario::Actual { dice.between(-size, size) } else { 0.0 };
                 let on = twists.iter().filter(|t| scenario == Scenario::Actual && month >= t.from);
                 let twist = on.fold([0.0; 5], |sum, t| {
                     let new = [t.sales, t.gross_margin, t.personnel, t.other_costs, t.one_off];
@@ -169,7 +170,8 @@ impl Truth {
                 let inside = *month >= column.start && *month <= column.end;
                 *late == metric && *from <= known && inside && column.scenario == Scenario::Actual
             });
-            return months[at(column.start)..=at(column.end)].iter().sum::<f64>() + late.map(|l| l.3).sum::<f64>();
+            return months[at(column.start)..=at(column.end)].iter().sum::<f64>()
+                + late.map(|l| l.3).sum::<f64>();
         }
         metric.parts().map(|(part, sign)| sign * self.get(part, column, known)).sum()
     }
@@ -282,7 +284,17 @@ const SHORT: [[&str; 12]; 3] = [
     ["jan", "feb", "mar", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "des"],
 ];
 const LONG: [&str; 12] = [
-    "januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november",
+    "januari",
+    "februari",
+    "mars",
+    "april",
+    "maj",
+    "juni",
+    "juli",
+    "augusti",
+    "september",
+    "oktober",
+    "november",
     "december",
 ];
 
@@ -312,11 +324,15 @@ impl Layout {
             columns
         };
         match self.shape {
-            Shape::Compared => [compared(short(month), month), compared(format!("{to_date} {}", short(month)), start)].concat(),
-            Shape::ToDate => compared(format!("{to_date} {}", short(month)), start),
-            Shape::Across | Shape::Down => {
-                (0..=month.0 - start.0).map(|at| start.plus(at)).map(|m| (String::new(), short(m), of(Scenario::Actual, m, m))).collect()
+            Shape::Compared => {
+                [compared(short(month), month), compared(format!("{to_date} {}", short(month)), start)]
+                    .concat()
             }
+            Shape::ToDate => compared(format!("{to_date} {}", short(month)), start),
+            Shape::Across | Shape::Down => (0..=month.0 - start.0)
+                .map(|at| start.plus(at))
+                .map(|m| (String::new(), short(m), of(Scenario::Actual, m, m)))
+                .collect(),
         }
     }
 
@@ -370,15 +386,27 @@ impl Layout {
         scenario: Scenario,
     ) -> Result<()> {
         let (plain, bold) = (Format::new(), Format::new().set_bold());
-        let head = Format::new().set_bold().set_align(FormatAlign::Center).set_background_color(Color::RGB(0xE7ECEF));
+        let head = Format::new()
+            .set_bold()
+            .set_align(FormatAlign::Center)
+            .set_background_color(Color::RGB(0xE7ECEF));
         let title = match self.language {
-            Language::Swedish => format!("Månadsrapport {} {}", LONG[month.number() as usize - 1], month.year()),
+            Language::Swedish => {
+                format!("Månadsrapport {} {}", LONG[month.number() as usize - 1], month.year())
+            }
             Language::English => format!("Monthly report {}", month.name()),
-            Language::Norwegian => format!("Månedsrapport {}", SHORT[2][month.number() as usize - 1]) + &format!(" {}", month.year()),
+            Language::Norwegian => {
+                format!("Månedsrapport {}", SHORT[2][month.number() as usize - 1])
+                    + &format!(" {}", month.year())
+            }
         };
         sheet.write_with_format(0, 0, company, &Format::new().set_bold().set_font_size(14))?;
         // A budget is for the whole year, so its month would mislead.
-        sheet.write(1, 0, if scenario == Scenario::Budget { format!("Budget {}", month.year()) } else { title })?;
+        sheet.write(
+            1,
+            0,
+            if scenario == Scenario::Budget { format!("Budget {}", month.year()) } else { title },
+        )?;
         let unit = match (self.scale as i64, self.currency, self.language) {
             (1_000, "SEK", Language::Swedish) => "Belopp i tkr".to_owned(),
             (1_000_000, "SEK", Language::Swedish) => "Belopp i mkr".to_owned(),
@@ -390,9 +418,17 @@ impl Layout {
         if self.unit == UnitAt::Top || self.unit == UnitAt::FirstSheet && first {
             sheet.write(2, 0, unit)?;
         }
-        let columns: Vec<_> = self.columns(month).into_iter().map(|(over, name, column)| {
-            (over, name, column.map(|c| if self.shape == Shape::Across { Column { scenario, ..c } } else { c }))
-        }).collect();
+        let columns: Vec<_> = self
+            .columns(month)
+            .into_iter()
+            .map(|(over, name, column)| {
+                (
+                    over,
+                    name,
+                    column.map(|c| if self.shape == Shape::Across { Column { scenario, ..c } } else { c }),
+                )
+            })
+            .collect();
         let lead = u16::from(self.accounts);
         if self.shape == Shape::Down {
             for (at, (_, name, column)) in columns.iter().enumerate() {
@@ -437,8 +473,16 @@ impl Layout {
                         self.number(sheet, row, place, item, truth, *column, month)?;
                     }
                     None if item.what != Kind::Heading => {
-                        let actual = truth.get(item.metric.expect("a metric"), columns[at - 2].2.expect("actual"), month);
-                        let budget = truth.get(item.metric.expect("a metric"), columns[at - 1].2.expect("budget"), month);
+                        let actual = truth.get(
+                            item.metric.expect("a metric"),
+                            columns[at - 2].2.expect("actual"),
+                            month,
+                        );
+                        let budget = truth.get(
+                            item.metric.expect("a metric"),
+                            columns[at - 1].2.expect("budget"),
+                            month,
+                        );
                         sheet.write((row, place).0, place, ((actual - budget) / self.scale).round())?;
                     }
                     _ => {}

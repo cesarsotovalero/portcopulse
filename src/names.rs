@@ -36,7 +36,8 @@ pub fn clean(label: &str) -> String {
         Some((words, unit)) if Unit::alone(unit) => words.to_owned(),
         _ => text.replace(',', " "),
     };
-    let text = text.replace("ization", "isation").replace("d and a", "d&a");
+    // American and British letters.
+    let text = text.replace("ization", "isation").replace("ized", "ised").replace("d and a", "d&a");
     let mut words: Vec<&str> = text.split_whitespace().skip_while(|word| *word == "-").collect();
     while words.len() > 1 && (words[0].bytes().all(|b| b.is_ascii_digit()) || is_total(words[0])) {
         words.remove(0);
@@ -82,17 +83,70 @@ static KNOWN: LazyLock<HashMap<&str, Metric>> = LazyLock::new(|| {
         .collect()
 });
 
-/// The metric with exactly this name.
+/// The metric with exactly this name, or of the family that the name belongs to.
 pub fn known(clean: &str) -> Option<Metric> {
-    KNOWN.get(clean).copied()
+    KNOWN.get(clean).copied().or_else(|| family(clean))
+}
+
+/// Some lines come in many variants: "depreciation of" every kind of asset, "increase in" every kind of debtor.
+fn family(clean: &str) -> Option<Metric> {
+    let has = |words: &[&str]| words.iter().any(|word| clean.contains(word));
+    let starts = |words: &[&str]| words.iter().any(|word| clean.starts_with(word));
+    let shares =
+        ["finansiell", "financial", "andelar", "aktier", "shares", "subsid", "dotter", "koncern", "group"];
+    if has(&shares) || is_unused(clean) {
+        return None;
+    }
+    let asset = [
+        "materiella",
+        "tangible",
+        "inventarier",
+        "nyttjanderätt",
+        "right-of-use",
+        "fixed assets",
+        "equipment",
+    ];
+    let working = [
+        "varulager",
+        "fordringar",
+        "rörelseskuld",
+        "kortfristiga skulder",
+        "rörelsekapital",
+        "leverantörsskulder",
+        "inventor",
+        "receivable",
+        "payable",
+        "working capital",
+        "operating liabilities",
+    ];
+    let moves = ["ökning", "minskning", "förändring", "change", "increase", "decrease"];
+    let write_down = ["avskrivning", "nedskrivning", "av- och nedskrivning", "depreciation", "amortisation"];
+    if starts(&write_down) && has(&asset) {
+        Some(Metric::of("depreciation"))
+    } else if starts(&["investering", "förvärv av", "investment", "acquisition of", "purchase of"])
+        && has(&asset)
+    {
+        Some(Metric::of("capex"))
+    } else if has(&moves) && has(&working) && !has(&["långfristig", "long-term"]) {
+        Some(Metric::of("working_capital_change"))
+    } else {
+        None
+    }
 }
 
 /// The line is one of those that no analysis needs.
 pub fn is_unused(clean: &str) -> bool {
     // Such as "cash flow from operating activities before changes in working capital".
     const OTHER: [&str; 9] = [
-        "före förändring", "before change", "beginning of", "periodens början", "årets början", "after tax",
-        "efter skatt", "non-interest", "icke räntebärande",
+        "före förändring",
+        "before change",
+        "beginning of",
+        "periodens början",
+        "årets början",
+        "after tax",
+        "efter skatt",
+        "non-interest",
+        "icke räntebärande",
     ];
     OTHER.iter().any(|part| clean.contains(part)) || unused().iter().any(|word| word == clean)
 }

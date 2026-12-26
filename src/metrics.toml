@@ -1,0 +1,199 @@
+# Every number that PortcoPulse knows. Reports, alerts and texts all use these definitions.
+#
+# kind      flow (over some months), level (on the last day of a month), or count and amount for things that are no money
+# cost      stored as a positive number, whatever sign the company writes
+# parts     how to calculate it when a report does not have it, "-" takes a part away
+# words     what companies call it, in Swedish, English and a little Norwegian, in small letters
+
+# Lines that reports often have and no analysis here needs. Nobody is asked about them.
+unused = [
+  "goodwill", "skatt", "tax", "income tax", "inkomstskatt", "årets skatt", "skatt på periodens resultat", "periodens resultat", "årets resultat", "resultat efter skatt", "net profit", "profit for the period", "profit for the year", "profit after tax", "net income",
+  "eget kapital", "equity", "aktiekapital", "share capital", "balansomslutning", "tillgångar", "assets", "eget kapital och skulder", "equity and liabilities", "skulder", "liabilities",
+  "anläggningstillgångar", "materiella anläggningstillgångar", "immateriella anläggningstillgångar", "finansiella anläggningstillgångar", "fixed assets", "non-current assets", "tangible assets", "intangible assets", "tangible fixed assets", "intangible fixed assets", "right-of-use assets", "nyttjanderättstillgångar",
+  "omsättningstillgångar", "current assets", "kortfristiga skulder", "current liabilities", "långfristiga skulder", "non-current liabilities", "long-term liabilities", "övriga skulder", "other liabilities", "övriga kortfristiga skulder", "other current liabilities", "övriga fordringar", "other receivables", "leasingskulder", "lease liabilities", "avsättningar", "provisions",
+  "förutbetalda kostnader och upplupna intäkter", "prepaid expenses and accrued income", "upplupna kostnader och förutbetalda intäkter", "accrued expenses and deferred income",
+  "likvida medel vid periodens början", "likvida medel vid årets början", "opening cash", "cash and cash equivalents at the beginning of the period", "periodens kassaflöde", "årets kassaflöde", "cash flow for the period", "net cash flow",
+  "kassaflöde från investeringsverksamheten", "cash flow from investing activities", "kassaflöde från finansieringsverksamheten", "cash flow from financing activities", "kassaflöde från den löpande verksamheten före förändringar av rörelsekapital", "cash flow from operating activities before changes in working capital",
+  "amortering av lån", "repayment of loans", "upptagna lån", "new loans", "utdelning", "dividend", "nyemission", "betald skatt", "betald ränta", "tax paid", "interest paid", "ebita", "rörelsekapital", "working capital", "sjukfrånvaro", "sick leave", "nps", "kundnöjdhet", "customer satisfaction",
+]
+
+[[metric]]
+key = "sales"
+name = "Sales"
+kind = "flow"
+words = ["sales", "net sales", "revenue", "revenues", "net revenue", "turnover", "total revenue", "operating revenue", "omsättning", "nettoomsättning", "försäljning", "nettoförsäljning", "intäkter", "nettointäkter", "rörelsens intäkter", "försäljningsintäkter", "driftsinntekter", "omsetning", "salgsinntekter", "external net sales", "net sales external", "försäljning totalt", "fakturering", "intäkter från externa kunder", "total operating income", "rörelseintäkter", "summa rörelsens intäkter", "försäljningsinntekter", "invoiced sales", "total sales", "försäljning varor", "försäljning tjänster", "varuförsäljning", "tjänsteförsäljning", "sales of goods", "sales of services", "service revenue", "product sales", "tjänsteintäkter", "varuintäkter", "rörelseintäkter netto", "net operating revenue", "operating revenues"]
+
+[[metric]]
+key = "other_income"
+name = "Other income"
+kind = "flow"
+words = ["other income", "other operating income", "other revenue", "övriga intäkter", "övriga rörelseintäkter", "aktiverat arbete för egen räkning", "capitalised work for own account", "capitalised work", "own work capitalised", "aktiverade utvecklingsutgifter", "andre driftsinntekter", "capitalised work on own account", "capitalised development costs", "capitalised development costs and similar work", "aktiverat arbete", "övr rörelseintäkter", "sundry income", "work performed by the entity and capitalised"]
+
+[[metric]]
+key = "direct_costs"
+name = "Direct costs"
+kind = "flow"
+cost = true
+words = ["cost of goods sold", "cogs", "cost of sales", "direct costs", "cost of goods", "goods for resale", "raw materials and consumables", "raw materials", "materials", "material costs", "kostnad för sålda varor", "kostnad sålda varor", "ksv", "varukostnad", "varukostnader", "handelsvaror", "råvaror och förnödenheter", "råvaror", "material", "materialkostnader", "direkta kostnader", "produktionskostnader", "underentreprenörer", "varekostnad", "cost of services sold", "kostnad för sålda tjänster", "raw materials and supplies", "raw materials and consumables used", "råmaterial och förnödenheter", "råvaror och förnödenheter och handelsvaror", "handelsvaror och förnödenheter", "kostnad för handelsvaror", "inköp av varor", "varuinköp", "legoarbeten", "frakter", "purchases", "subcontractors", "cost of materials", "hosting costs", "varor och legoarbeten", "kostnad sålda tjänster", "direkta materialkostnader", "direkt material", "produktkostnader", "kostnader sålda resor", "raw material and consumables", "inköp tjänster", "inköp av tjänster", "inköpta tjänster", "purchased services", "cost of revenue"]
+
+[[metric]]
+key = "gross_profit"
+name = "Gross profit"
+kind = "flow"
+parts = ["sales", "-direct_costs"]
+words = ["gross profit", "gross margin", "gross result", "contribution", "bruttoresultat", "bruttovinst", "täckningsbidrag", "tb1", "tb 1", "bruttofortjeneste", "bruttomarginal", "täckningsbidrag 1", "contribution margin"]
+
+[[metric]]
+key = "personnel"
+name = "Personnel"
+kind = "flow"
+cost = true
+words = ["personnel", "personnel costs", "personnel expenses", "staff costs", "employee costs", "employee benefit expenses", "employee benefits", "payroll", "salaries", "salaries and wages", "wages and salaries", "personalkostnader", "personalkostnad", "löner", "löner och sociala avgifter", "kostnader för ersättningar till anställda", "ersättningar till anställda", "lønnskostnader", "personalkostnader totalt", "employee expenses", "cost of personnel", "staff", "kostnader för personal", "personal", "löner och ersättningar", "lönekostnader", "social security costs", "social security contributions", "social costs", "sociala avgifter", "sociala kostnader", "arbetsgivaravgifter", "pensionskostnader", "pension costs", "wages", "salary costs", "bonus", "övriga personalkostnader", "other personnel costs"]
+
+[[metric]]
+key = "other_costs"
+name = "Other costs"
+kind = "flow"
+cost = true
+words = ["other external costs", "other external expenses", "external costs", "other operating costs", "other operating expenses", "other costs", "other expenses", "selling expenses", "administrative expenses", "sales and marketing expenses", "marketing", "premises", "rent", "research and development expenses", "övriga externa kostnader", "externa kostnader", "övriga kostnader", "övriga rörelsekostnader", "försäljningskostnader", "administrationskostnader", "forsknings- och utvecklingskostnader", "lokalkostnader", "marknadsföring", "marknadsföringskostnader", "it-kostnader", "resekostnader", "fordonskostnader", "andre driftskostnader", "sales and administration expenses", "selling and administrative expenses", "selling costs", "administrative costs", "administration", "distribution costs", "försäljnings- och administrationskostnader", "forskning och utveckling", "övriga externa rörelsekostnader", "konsulter", "konsultkostnader", "övriga driftskostnader", "other external operating expenses", "other operating income and expenses", "professional fees", "travel", "facilities", "sales and marketing", "general and administrative expenses", "g&a", "r&d", "energikostnader", "leasingkostnader", "försäkringar"]
+
+[[metric]]
+key = "ebitda"
+name = "EBITDA"
+kind = "flow"
+parts = ["gross_profit", "other_income", "-personnel", "-other_costs"]
+words = ["ebitda", "reported ebitda", "operating profit before depreciation", "operating profit before depreciation and amortisation", "rörelseresultat före avskrivningar", "rörelseresultat före av- och nedskrivningar", "resultat före avskrivningar", "driftsresultat før avskrivninger", "operating profit before depreciation amortisation and impairment", "rapporterad ebitda", "resultat före av- och nedskrivningar", "rörelseresultat före avskrivningar ebitda", "operating profit before depreciation amortisation", "ebitda after leases"]
+
+[[metric]]
+key = "one_off"
+name = "One-off costs"
+kind = "flow"
+cost = true
+words = ["one-off costs", "one-off items", "one-offs", "items affecting comparability", "non-recurring items", "non-recurring costs", "exceptional items", "jämförelsestörande poster", "engångsposter", "engångskostnader", "poster av engångskaraktär", "restructuring", "restructuring costs", "omstruktureringskostnader", "omstrukturering", "extraordinary items", "costs of a one-off nature", "kostnader av engångskaraktär", "non-recurring items impacting ebitda", "engångskostnader omstrukturering"]
+
+[[metric]]
+key = "adjusted_ebitda"
+name = "Adjusted EBITDA"
+kind = "flow"
+parts = ["ebitda", "one_off"]
+words = ["adjusted ebitda", "adj ebitda", "ebitda adjusted", "ebitda adj", "underlying ebitda", "normalised ebitda", "justerad ebitda", "just ebitda", "ebitda justerad", "ebitda just", "ebitda före engångsposter", "ebitda before one-offs", "ebitda excluding items affecting comparability", "ebitda före jämförelsestörande poster", "rörelseresultat före avskrivningar och jämförelsestörande poster", "operativ ebitda", "operating ebitda", "ebitda exkl jämförelsestörande poster", "justerat ebitda", "ebitda excluding non-recurring items", "ebitda before items affecting comparability"]
+
+[[metric]]
+key = "depreciation"
+name = "Depreciation and amortisation"
+kind = "flow"
+cost = true
+words = ["depreciation", "depreciation and amortisation", "amortisation", "d&a", "depreciation amortisation and impairment", "avskrivningar", "av- och nedskrivningar", "avskrivningar och nedskrivningar", "avskrivningar av materiella och immateriella anläggningstillgångar", "avskrivninger", "goodwillavskrivningar", "av- och nedskrivningar av materiella och immateriella anläggningstillgångar", "av- och nedskrivningar av materiella anläggningstillgångar", "av- och nedskrivningar av immateriella anläggningstillgångar", "avskrivningar materiella anläggningstillgångar", "avskrivningar immateriella anläggningstillgångar", "depreciation of tangible fixed assets", "depreciation of tangible assets", "amortisation of intangible assets", "amortisation of intangible fixed assets", "depreciation and impairment", "depreciation amortisation and write-downs", "depreciation of right-of-use assets", "nedskrivningar", "impairment", "depreciation amortisation impairment and reversals", "nedskrivningar på materiella anläggningstillgångar", "nedskrivningar på immateriella anläggningstillgångar"]
+
+[[metric]]
+key = "ebit"
+name = "EBIT"
+kind = "flow"
+parts = ["ebitda", "-depreciation"]
+words = ["ebit", "operating profit", "operating result", "operating income", "operating profit loss", "rörelseresultat", "rörelsevinst", "driftsresultat", "operating profit for the period", "resultat före finansiella poster", "profit before financial items", "result before financial items"]
+
+[[metric]]
+key = "interest"
+name = "Net interest"
+kind = "flow"
+cost = true
+words = ["net financial items", "net finance costs", "financial net", "net interest", "interest", "interest expenses", "finansnetto", "räntekostnader", "räntenetto", "resultat från finansiella poster", "netto finansposter", "finansiella poster", "finansiella poster netto", "financial items", "financial items net", "financial items - net", "net financials", "total financial income and expenses", "resultat från finansiella investeringar", "financial income and expenses", "financial income and expense", "other financial expenses", "other interest income and similar items", "interest expenses and similar items", "räntekostnader och liknande resultatposter", "ränteintäkter och liknande resultatposter", "övriga räntekostnader och liknande resultatposter", "övriga ränteintäkter och liknande resultatposter", "interest costs and similar profit and loss items", "finansiella kostnader", "financial expenses", "interest costs", "financial costs", "räntor", "interest income and other financial items", "interest expenses and other financial items", "net financial income", "finansiella intäkter och kostnader", "finansiella intäkter", "financial income", "profit from financial items", "result from financial items", "net interest expenses", "ränteintäkter och liknande intäkter", "räntekostnader och liknande kostnader", "other interest income and similar income items", "interest expenses and similar expense items", "ränteintäkter", "interest income"]
+
+[[metric]]
+key = "profit_before_tax"
+name = "Profit before tax"
+kind = "flow"
+parts = ["ebit", "-interest"]
+words = ["profit before tax", "result before tax", "earnings before tax", "ebt", "pbt", "resultat före skatt", "resultat efter finansiella poster", "resultat før skatt", "profit after financial items", "result after financial items", "profit loss before tax", "profit loss after financial items", "resultat efter finansnetto", "result before taxes", "profit and loss before tax", "profit and loss after financial items", "resultat efter fin poster"]
+
+[[metric]]
+key = "working_capital_change"
+name = "Change in working capital"
+kind = "flow"
+words = ["change in working capital", "changes in working capital", "change in net working capital", "cash flow from changes in working capital", "förändring av rörelsekapital", "förändring rörelsekapital", "förändringar i rörelsekapital", "kassaflöde från förändringar i rörelsekapital", "förändringar i rörelsekapitalet", "rörelsekapitalförändring", "change in operating capital", "working capital movement"]
+
+[[metric]]
+key = "capex"
+name = "Investments"
+kind = "flow"
+cost = true
+words = ["capex", "capital expenditure", "capital expenditures", "investments in fixed assets", "investments in tangible assets", "investments in property plant and equipment", "investeringar", "investeringar i anläggningstillgångar", "investeringar i materiella anläggningstillgångar", "investeringar materiella anl tillg", "förvärv av materiella anläggningstillgångar", "förvärv av immateriella anläggningstillgångar", "investeringar i immateriella anläggningstillgångar", "investeringar i immateriella tillgångar", "investeringar i maskiner", "acquisition of tangible assets", "acquisition of tangible fixed assets", "acquisition of intangible assets", "investments in intangible assets", "purchase of property plant and equipment", "capital expenditure on tangible fixed assets", "maskininvesteringar", "nettoinvesteringar"]
+
+[[metric]]
+key = "operating_cash_flow"
+name = "Operating cash flow"
+kind = "flow"
+words = ["operating cash flow", "cash flow from operating activities", "cash flow from operations", "operativt kassaflöde", "kassaflöde från den löpande verksamheten", "löpande kassaflöde", "cash flow from operating activities after changes in working capital", "kassaflöde löpande verksamhet", "kassaflöde från löpande verksamheten", "kassaflöde från löpande verksamhet", "net cash inflow outflow from operating activities", "net cash from operating activities", "cash flow operating activities"]
+
+[[metric]]
+key = "inventory"
+name = "Inventory"
+kind = "level"
+words = ["inventory", "inventories", "stock", "varulager", "lager", "varelager", "stocks", "varulager m m", "varulager mm", "stock of goods", "stocks of goods", "inventory total", "färdiga varor och handelsvaror", "färdigvaror", "färdigvaror i lager", "färdigvaror på väg", "finished goods", "goods in transit", "varor under tillverkning", "work in progress", "råvarulager", "färdigvarulager"]
+
+[[metric]]
+key = "receivables"
+name = "Trade receivables"
+kind = "level"
+words = ["trade receivables", "accounts receivable", "receivables", "customer receivables", "kundfordringar", "kundefordringer", "customer invoices", "accounts receivables", "trade debtors", "kundreskontra"]
+
+[[metric]]
+key = "payables"
+name = "Trade payables"
+kind = "level"
+words = ["trade payables", "accounts payable", "payables", "leverantörsskulder", "leverandørgjeld", "trade creditors", "leverantörsreskontra", "skulder till leverantörer"]
+
+[[metric]]
+key = "cash"
+name = "Cash"
+kind = "level"
+words = ["cash", "cash and bank", "cash and cash equivalents", "cash at bank", "closing cash", "likvida medel", "kassa och bank", "kassa", "likvida medel vid periodens slut", "bankinnskudd", "bank", "kassa bank", "cash and bank balances", "bankmedel", "kassa och banktillgodohavanden", "cash and cash equivalents at end of period", "cash and cash equivalents at the end of the period", "likvida medel vid årets slut", "cash balance", "likviditet", "tillgängliga likvida medel", "bank balance", "likvida medel vid periodens utgång", "cash at the end of the period", "cash at end of period", "bank balances"]
+
+[[metric]]
+key = "debt"
+name = "Debt"
+kind = "level"
+words = ["debt", "borrowings", "interest-bearing debt", "interest-bearing liabilities", "total debt", "loans", "bank loans", "bank debt", "liabilities to credit institutions", "räntebärande skulder", "lån", "banklån", "skulder till kreditinstitut", "upplåning", "rentebærende gjeld", "räntebärande skuld", "interest bearing liabilities", "interest bearing debt", "external debt", "bank borrowings", "räntebärande lån", "upplåning från kreditinstitut", "external loans", "långfristiga skulder till kreditinstitut", "kortfristiga skulder till kreditinstitut", "räntebärande långfristiga skulder", "räntebärande kortfristiga skulder", "långfristiga räntebärande skulder", "kortfristiga räntebärande skulder", "checkräkningskredit", "utnyttjad checkräkningskredit", "bank overdraft", "overdraft", "overdraft facility", "non-current interest-bearing liabilities", "current interest-bearing liabilities", "other interest-bearing liabilities", "long-term liabilities to credit institutions", "short-term liabilities to credit institutions", "long-term debt", "short-term debt", "revolver", "term loan", "liability to credit institutions", "loan from credit institutions", "loans from credit institutions", "bank overdrafts", "interest-bearing borrowings", "other interest-bearing debt", "checkräkning", "current financial liabilities", "current borrowings", "non-current borrowings"]
+
+[[metric]]
+key = "net_debt"
+name = "Net debt"
+kind = "level"
+parts = ["debt", "-cash"]
+words = ["net debt", "net interest-bearing debt", "nettoskuld", "räntebärande nettoskuld", "nettolåneskuld", "netto rentebærende gjeld", "net interest bearing debt", "nibd", "net debt nibd", "nettoskuld räntebärande", "operativ nettolåneskuld", "finansiell nettoskuld", "nettoskuld nettokassa", "net debt net cash", "financial net debt"]
+
+[[metric]]
+key = "orders"
+name = "Order intake"
+kind = "flow"
+words = ["order intake", "orders received", "new orders", "bookings", "orderingång", "ordreinngang"]
+
+[[metric]]
+key = "order_book"
+name = "Order book"
+kind = "level"
+words = ["order book", "order backlog", "backlog", "orderstock", "orderbok", "ordrereserve"]
+
+[[metric]]
+key = "employees"
+name = "Employees"
+kind = "count"
+words = ["employees", "number of employees", "headcount", "fte", "ftes", "full-time employees", "average number of employees", "antal anställda", "medelantal anställda", "antal medarbetare", "anställda", "heltidstjänster", "antall ansatte", "antal anställda per balansdagen", "number of ftes", "average headcount", "antal heltidstjänster", "fte employees", "personalstyrka", "medarbetare", "antal anställda vid periodens slut", "antal anställda under perioden", "employees at the end of the period", "number of employees at the end of the period", "anställda vid periodens slut"]
+
+[[metric]]
+key = "energy"
+name = "Energy use, MWh"
+kind = "amount"
+words = ["energiforbruk", "energy use", "energy consumption", "energy", "energianvändning", "energiförbrukning", "energi", "elförbrukning"]
+
+[[metric]]
+key = "emissions"
+name = "Emissions, scope 1 and 2, tonnes of CO₂e"
+kind = "amount"
+words = ["ghg emissions scope 1 and 2", "växthusgasutsläpp scope 1 och 2", "klimagassutslipp scope 1 og 2", "emissions scope 1 and 2", "ghg emissions", "co2 emissions", "scope 1 and 2", "scope 1+2", "greenhouse gas emissions", "utsläpp scope 1 och 2", "koldioxidutsläpp", "utsläpp scope 1+2", "växthusgasutsläpp", "klimatutsläpp", "emissions", "co2e", "tco2e", "scope 1 and 2 emissions"]
+
+[[metric]]
+key = "injuries"
+name = "Injuries at work"
+kind = "amount"
+words = ["arbeidsulykker", "work-related injuries", "injuries", "accidents", "lost time injuries", "lti", "arbetsskador", "arbetsplatsolyckor", "olyckor med frånvaro", "olycksfall", "olycksfall med frånvaro antal", "olycksfall med frånvaro", "workplace accidents", "accidents with absence", "number of accidents", "arbetsolyckor"]

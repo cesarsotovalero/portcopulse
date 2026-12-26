@@ -1,0 +1,140 @@
+# Nine companies of Patricia Industries, a part of the listed company Investor AB. All numbers are from its public
+# quarterly reports, and each report file here has the link to it. Vectura is left out, because its value comes from the
+# value of its buildings. Investor AB has nothing to do with this file.
+#
+# "valued" has the value and the multiple that Investor AB published, in kronor, and its own words about what changed.
+# "paid_out" has the payments that the same tables name, as rounded there.
+
+name = "Patricia Industries"
+about = "Nine companies of the listed Investor AB, from its public quarterly reports."
+currency = "SEK"
+every = 3
+
+# Closing rates, from the quarterly reports of Stillfront, Midsona and RevolutionRace.
+[rates.EUR]
+2025-06 = 11.1465
+2025-09 = 11.0565
+2025-12 = 10.818
+2026-03 = 10.943
+2026-06 = 11.0935
+
+[rates.USD]
+2025-06 = 9.5107
+2025-09 = 9.417
+2025-12 = 9.2013
+2026-03 = 9.5173
+2026-06 = 9.7363
+
+[[company]]
+name = "Mölnlycke"
+folder = "molnlycke"
+about = "Wound care and surgical products"
+currency = "EUR"
+paid_out = { 2025-06 = 2200e6, 2025-12 = 2200e6, 2026-06 = 2200e6 }
+[company.valued]
+2025-06 = { value = 75595e6, multiple = 15.0, said = "Multiples and earnings impacted negatively, mitigated by currency." }
+2025-09 = { value = 75877e6, multiple = 14.8, said = "Earnings and cash flow impacted positively, multiples and currency impacted negatively." }
+2025-12 = { value = 74403e6, multiple = 14.7, said = "Currency and multiples impacted negatively, earnings impacted positively." }
+2026-03 = { value = 82262e6, multiple = 15.6, said = "Multiples impacted positively." }
+2026-06 = { value = 75260e6, multiple = 13.8, said = "Multiples impacted negatively, earnings impacted positively." }
+
+[[company]]
+name = "Nova Biomedical"
+folder = "nova-biomedical"
+about = "Analyzers for hospitals and drug makers"
+currency = "USD"
+paid_out = { 2025-09 = -15300e6 }
+[company.valued]
+2025-09 = { value = 27399e6, multiple = 18.2, said = "Earnings impacted positively." }
+2025-12 = { value = 29946e6, multiple = 19.2, said = "Multiples and earnings impacted positively, currency impacted negatively." }
+2026-03 = { value = 29939e6, multiple = 17.7, said = "Multiples impacted negatively, earnings and currency impacted positively." }
+2026-06 = { value = 31416e6, multiple = 17.2, said = "Earnings, currency and cash flow impacted positively, multiples impacted negatively." }
+
+[[company]]
+name = "Laborie"
+folder = "laborie"
+about = "Diagnostics and treatment for urology and maternal health"
+currency = "USD"
+[company.valued]
+2025-06 = { value = 26215e6, multiple = 16.6, said = "Multiples and currency impacted negatively, mitigated by earnings." }
+2025-09 = { value = 29935e6, multiple = 18.0, said = "Multiples and earnings impacted positively." }
+2025-12 = { value = 31820e6, multiple = 19.0, said = "Multiples, earnings and cash flow impacted positively, currency impacted negatively." }
+2026-03 = { value = 30054e6, multiple = 16.9, said = "Multiples impacted negatively, currency impacted positively." }
+2026-06 = { value = 30265e6, multiple = 15.8, said = "Earnings and currency impacted positively, multiples impacted negatively." }
+
+[[company]]
+name = "Sarnova"
+folder = "sarnova"
+about = "Emergency care products for ambulances and hospitals"
+currency = "USD"
+[company.valued]
+2025-06 = { value = 20184e6, multiple = 14.6, said = "Earnings impacted positively, currency impacted negatively." }
+2025-09 = { value = 21408e6, multiple = 14.9, said = "Earnings and multiples impacted positively." }
+2025-12 = { value = 20147e6, multiple = 14.4, said = "Earnings impacted positively, cash flow and multiples impacted negatively." }
+2026-03 = { value = 22105e6, multiple = 14.8, said = "Multiples and currency impacted positively." }
+2026-06 = { value = 18870e6, multiple = 13.3, said = "Multiples impacted negatively, currency impacted positively." }
+
+[[company]]
+name = "Permobil"
+folder = "permobil"
+about = "Powered and manual wheelchairs"
+currency = "SEK"
+paid_out = { 2025-06 = 1500e6 }
+[company.valued]
+2025-06 = { value = 15414e6, multiple = 13.7, said = "Multiples and earnings impacted negatively." }
+2025-09 = { value = 15194e6, multiple = 13.9, said = "Earnings impacted negatively, multiples impacted positively." }
+2025-12 = { value = 15368e6, multiple = 14.1, said = "Cash flow and multiples impacted positively, earnings impacted negatively." }
+2026-03 = { value = 14567e6, multiple = 14.2, said = "Earnings impacted negatively." }
+2026-06 = { value = 12627e6, multiple = 12.7, said = "Multiples impacted negatively." }
+
+[[company]]
+name = "BraunAbility"
+folder = "braunability"
+about = "Vehicles that a wheelchair can drive into"
+currency = "USD"
+paid_out = { 2025-12 = 2000e6 }
+[company.valued]
+2025-06 = { value = 8677e6, multiple = 10.9, said = "Multiples and currency impacted negatively, mitigated by cash flow." }
+2025-09 = { value = 10602e6, multiple = 11.4, said = "Earnings and multiples impacted positively." }
+2025-12 = { value = 9469e6, multiple = 11.6, said = "Earnings and multiples impacted positively, currency impacted negatively." }
+2026-03 = { value = 9927e6, multiple = 11.5, said = "Currency and earnings impacted positively." }
+2026-06 = { value = 11085e6, multiple = 11.6, said = "Cash flow, earnings and currency impacted positively." }
+
+[[company]]
+name = "Piab Group"
+folder = "piab"
+about = "Vacuum gripping and lifting for factories"
+currency = "SEK"
+[company.valued]
+2025-06 = { value = 13381e6, multiple = 15.6, said = "Multiples impacted negatively." }
+2025-09 = { value = 14049e6, multiple = 16.8, said = "Multiples impacted positively, earnings impacted negatively." }
+2025-12 = { value = 11951e6, multiple = 16.5, said = "Earnings and multiples impacted negatively." }
+2026-03 = { value = 12379e6, multiple = 17.6, said = "Multiples impacted positively, earnings impacted negatively." }
+2026-06 = { value = 11001e6, multiple = 17.3, said = "Earnings impacted negatively." }
+
+[[company]]
+name = "Atlas Antibodies"
+folder = "atlas-antibodies"
+about = "Antibodies for medical research"
+currency = "SEK"
+paid_out = { 2025-12 = -200e6 }
+[company.valued]
+2025-06 = { value = 838e6, multiple = 15.2, said = "Multiples and earnings impacted negatively." }
+2025-09 = { value = 709e6, multiple = 14.5, said = "Earnings and multiples impacted negatively." }
+2025-12 = { value = 744e6, multiple = 14.8, said = "Earnings impacted negatively." }
+2026-03 = { value = 607e6, multiple = 15.1, said = "Earnings impacted negatively." }
+2026-06 = { value = 461e6, multiple = 14.7, said = "Earnings impacted negatively." }
+
+[[company]]
+name = "Tre Skandinavien"
+folder = "tre"
+about = "Mobile operator in Sweden and Denmark"
+currency = "SEK"
+owned = 0.4
+paid_out = { 2026-06 = 274e6 }
+[company.valued]
+2025-06 = { value = 8613e6, multiple = 6.4, said = "Cash flow impacted positively, multiples impacted negatively." }
+2025-09 = { value = 8852e6, multiple = 6.4, said = "Cash flow and earnings impacted positively, multiples impacted negatively." }
+2025-12 = { value = 8894e6, multiple = 6.5, said = "Earnings and multiples impacted positively, cash flow impacted negatively." }
+2026-03 = { value = 10509e6, multiple = 7.1, said = "Multiples and earnings impacted positively." }
+2026-06 = { value = 10825e6, multiple = 7.1, said = "Earnings impacted positively." }

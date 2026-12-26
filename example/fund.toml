@@ -1,0 +1,91 @@
+# The fund, the companies and all numbers here are made up. `portcopulse example <folder>` writes it with 95 reports.
+
+name = "Exempel Buyout II"
+about = "A made-up Swedish fund with eight companies. Each of them writes its monthly report in its own way."
+currency = "SEK"
+
+# What one Norwegian krone was worth in Swedish kronor on the last day of a month, rounded.
+[rates.NOK]
+2023-02 = 1.01
+2025-12 = 0.92
+2026-08 = 0.96
+2026-11 = 0.98
+
+[[company]]
+name = "Tallmora Gjuteri"
+folder = "tallmora-gjuteri"
+about = "Casts iron parts for trucks and wind turbines in Småland"
+currency = "SEK"
+peers = { 2022-05 = 9.0, 2025-12 = 8.8, 2026-08 = 8.9, 2026-11 = 8.6 }
+bought = { month = "2022-05", amount = 62e6, multiple = 7.5, net_debt = 285e6, peers = 9.0 }
+covenant = { limit = { 2022-05 = 5.0, 2026-01 = 4.75, 2026-12 = 4.5 }, one_offs_added_back = true }
+
+[[company]]
+name = "Klarsund Kliniker"
+folder = "klarsund-kliniker"
+about = "Runs 21 clinics for eyes and skin in western Sweden"
+currency = "SEK"
+owned = 0.85
+peers = { 2023-10 = 11.5, 2025-12 = 12.1, 2026-08 = 12.4, 2026-11 = 12.2 }
+bought = { month = "2023-10", amount = 38e6, multiple = 10.5, net_debt = 150e6, peers = 11.5 }
+covenant = { limit = { 2023-10 = 5.5, 2026-01 = 5.0 }, one_offs_added_back = true }
+
+[[company]]
+name = "Nodfält Software"
+folder = "nodfalt-software"
+about = "Sells planning software to hospitals and municipalities"
+currency = "SEK"
+owned = 0.72
+peers = { 2024-03 = 5.2, 2025-12 = 5.9, 2026-08 = 5.6, 2026-11 = 5.4 }
+bought = { month = "2024-03", on = "sales", amount = 88e6, multiple = 4.6, net_debt = -160e6, peers = 5.2 }
+
+[[company]]
+name = "Nattmyra Outdoor"
+folder = "nattmyra-outdoor"
+about = "Jackets and tents, sold in 340 shops and online"
+currency = "SEK"
+year_starts = 9
+owned = 0.9
+peers = { 2021-11 = 12.5, 2025-12 = 9.8, 2026-08 = 9.6, 2026-11 = 9.1 }
+bought = { month = "2021-11", amount = 41e6, multiple = 9.8, net_debt = 95e6, peers = 12.5 }
+paid_out = { 2023-02 = 30e6 }
+covenant = { limit = { 2021-11 = 4.0 }, one_offs_added_back = true }
+
+[[company]]
+name = "Stenbro Infraservice"
+folder = "stenbro-infraservice"
+about = "Looks after railways, bridges and roads for the state and for cities"
+currency = "SEK"
+peers = { 2022-11 = 8.4, 2025-12 = 10.2, 2026-08 = 10.9, 2026-11 = 11.2 }
+bought = { month = "2022-11", amount = 58e6, multiple = 7.8, net_debt = 170e6, peers = 8.4 }
+paid_out = { 2025-06 = 60e6 }
+covenant = { limit = { 2022-11 = 4.0 }, one_offs_added_back = true }
+
+[[company]]
+name = "Skjærvik Havbruksservice"
+folder = "skjaervik-havbruksservice"
+about = "Boats and divers for fish farms along the Norwegian coast"
+currency = "NOK"
+owned = 0.68
+peers = { 2023-02 = 7.9, 2025-12 = 8.3, 2026-08 = 8.6, 2026-11 = 8.8 }
+bought = { month = "2023-02", amount = 64e6, multiple = 7.2, net_debt = 140e6, peers = 7.9 }
+covenant = { limit = { 2023-02 = 3.75 }, one_offs_added_back = true }
+
+[[company]]
+name = "Kvarnhult Livsmedel"
+folder = "kvarnhult-livsmedel"
+about = "Bakes crispbread and frozen buns for shops"
+currency = "SEK"
+peers = { 2022-09 = 9.6, 2025-12 = 9.4, 2026-08 = 9.3, 2026-11 = 9.5 }
+bought = { month = "2022-09", amount = 71e6, multiple = 8.2, net_debt = 240e6, peers = 9.6 }
+covenant = { limit = { 2022-09 = 4.5, 2026-01 = 4.25 }, one_offs_added_back = false }
+
+[[company]]
+name = "Sandhamra Logistik"
+folder = "sandhamra-logistik"
+about = "Warehouses and cold transport around Gothenburg"
+currency = "SEK"
+owned = 0.8
+peers = { 2023-05 = 7.4, 2025-12 = 7.8, 2026-08 = 8.0, 2026-11 = 8.1 }
+bought = { month = "2023-05", amount = 47e6, multiple = 6.9, net_debt = 120e6, peers = 7.4 }
+covenant = { limit = { 2023-05 = 4.0 }, one_offs_added_back = true }

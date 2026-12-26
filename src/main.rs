@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use portcopulse::books::{Books, Pack};
+use portcopulse::check;
 use portcopulse::map::{How, Memory};
 use portcopulse::month::Month;
 use portcopulse::table::Setting;
@@ -30,11 +31,27 @@ enum Command {
         #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(i32).range(1..=12))]
         year_starts: i32,
     },
+    /// Measures the reader on made-up reports, one kind of mess at a time.
+    Check {
+        /// How many made-up companies for each kind.
+        #[arg(long, default_value_t = 40)]
+        companies: u64,
+        /// Use the words of the real reports that the rules were not written with.
+        #[arg(long)]
+        kept_aside: bool,
+        /// Show every number that is not right.
+        #[arg(long)]
+        details: bool,
+    },
 }
 
 fn main() -> Result<()> {
     match Args::parse().command {
         Command::Read { file, month, year_starts } => read(&file, Setting { month, first: year_starts }),
+        Command::Check { companies, kept_aside, details } => {
+            println!("{}", check::table(&check::packs(companies, kept_aside, details)?));
+            Ok(())
+        }
     }
 }
 
@@ -53,7 +70,8 @@ fn read(file: &Path, setting: Setting) -> Result<()> {
             table = line.table;
             println!("\n{}, table {table}", pack.sheets[line.sheet].name);
         }
-        let metric = found.metric.or(found.guess).map_or("", |m| m.get().key.as_str());
+        let guess = found.guess.filter(|_| found.how == How::Open);
+        let metric = found.metric.or(guess).map_or("", |m| m.get().key.as_str());
         let how = match found.how {
             How::Words => "words",
             How::Sums => "sums",

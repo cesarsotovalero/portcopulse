@@ -2,7 +2,9 @@
 
 pub mod ask;
 pub mod books;
+pub mod check;
 pub mod fund;
+pub mod generate;
 pub mod grid;
 pub mod map;
 pub mod metrics;

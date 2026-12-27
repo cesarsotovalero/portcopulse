@@ -171,6 +171,7 @@ flowchart LR
 
 - Reports in Swedish, Norwegian and English. No scans and no slides, unless they are saved as a PDF file with text.
 - A PDF page with one row for each month is not understood, and the program says so. In Excel it is.
+- A PDF table that is wider than its page is read only as far as its labels go.
 - A company is valued with one multiple. Options, preference shares and discounts are not included.
 - The page keeps nothing. Save `decisions.toml`, or your decisions are gone when you close it.
 

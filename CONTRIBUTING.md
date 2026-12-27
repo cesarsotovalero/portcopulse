@@ -8,7 +8,7 @@ read, and `docs/questions.md` before adding a number.
 
 ```sh
 cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
-cargo test --test pdf -- --ignored             # needs LibreOffice, prints the example reports
+cargo test --test pdf -- --ignored             # needs LibreOffice and the font Carlito, prints the example reports
 cargo run --release -- check                   # the table with 17 kinds of mess
 cargo run --release -- check --kept-aside      # the same with the words of unseen reports
 cargo run --release -- lines <folder>          # real reports, after saving the PDF files of data/reports.toml

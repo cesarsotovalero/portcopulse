@@ -9,7 +9,7 @@ use portcopulse::map::Memory;
 use portcopulse::table::Setting;
 
 #[test]
-#[ignore = "needs LibreOffice"]
+#[ignore = "needs LibreOffice and the font Carlito"]
 fn a_printed_report_says_the_same() {
     let folder = std::env::temp_dir().join(format!("portcopulse-{}", std::process::id()));
     fs::create_dir_all(&folder).unwrap();

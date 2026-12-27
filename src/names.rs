@@ -38,6 +38,10 @@ pub fn clean(label: &str) -> String {
     };
     // American and British letters.
     let text = text.replace("ization", "isation").replace("ized", "ised").replace("d and a", "d&a");
+    // In print, the number of an account can touch the label: "3060Varulager".
+    let label = text.trim_start_matches(|c: char| c.is_ascii_digit());
+    let touches = text.len() - label.len() >= 4 && label.starts_with(char::is_alphabetic);
+    let text = if touches { label } else { &text };
     let mut words: Vec<&str> = text.split_whitespace().skip_while(|word| *word == "-").collect();
     while words.len() > 1 && (words[0].bytes().all(|b| b.is_ascii_digit()) || is_total(words[0])) {
         words.remove(0);
@@ -261,6 +265,7 @@ mod tests {
     fn labels_are_cleaned() {
         assert_eq!(clean("Summa personalkostnader (tkr)"), "personalkostnader");
         assert_eq!(clean("3010 Försäljning varor"), "försäljning varor");
+        assert_eq!(clean("3060Varulager"), "varulager");
         assert_eq!(clean("Adj. EBITDA, SEK m"), "adj ebitda");
         assert_eq!(clean("TOTAL REVENUE"), "revenue");
         assert_eq!(clean("- varav hyror"), "hyror");
